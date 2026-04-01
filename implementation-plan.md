@@ -14,11 +14,11 @@
 - [x] 2.4 Add `GET /api/feed` route that returns articles as JSON
 - [x] 2.5 Add server-side RSS cache (max 1 fetch per minute)
 
-## Phase 3 – Authentication
-- [ ] 3.1 Add `POST /api/login` route that checks password against `APP_PASSWORD` env var
-- [ ] 3.2 Set a signed session cookie on success
-- [ ] 3.3 Add auth middleware that protects `/api/feed` and `/api/summary`
-- [ ] 3.4 Add `POST /api/logout` route that clears the session cookie
+## Phase 3 – Authentication ✅
+- [x] 3.1 Add `POST /api/login` route that checks password against `APP_PASSWORD` env var
+- [x] 3.2 Set a signed JWT session cookie on success
+- [x] 3.3 Add auth middleware that protects `/api/feed` and `/api/summary`
+- [x] 3.4 Add `POST /api/logout` route that clears the session cookie
 
 ## Phase 4 – Summary Generation
 - [ ] 4.1 Write a `summarise(title, url)` function that calls Anthropic `claude-haiku-4-5`
