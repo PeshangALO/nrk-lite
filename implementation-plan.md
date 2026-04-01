@@ -1,0 +1,45 @@
+# Implementation Plan – NRK Lite
+
+## Phase 1 – Project Setup
+- [ ] 1.1 Init Bun project (`bun init`)
+- [ ] 1.2 Install dependencies: `hono`, `@anthropic-ai/sdk`, `zod`
+- [ ] 1.3 Create `.env` file with `ANTHROPIC_API_KEY` and `APP_PASSWORD`
+- [ ] 1.4 Add `.env` to `.gitignore`
+- [ ] 1.5 Create basic `server.ts` entry point with a health-check route (`GET /`)
+
+## Phase 2 – RSS Feed
+- [ ] 2.1 Write a `fetchFeed()` function that fetches `https://www.nrk.no/toppsaker.rss`
+- [ ] 2.2 Parse the XML response and extract: title, link, pubDate per item
+- [ ] 2.3 Validate the parsed shape with Zod
+- [ ] 2.4 Add `GET /api/feed` route that returns articles as JSON
+- [ ] 2.5 Add server-side RSS cache (max 1 fetch per minute)
+
+## Phase 3 – Authentication
+- [ ] 3.1 Add `POST /api/login` route that checks password against `APP_PASSWORD` env var
+- [ ] 3.2 Set a signed session cookie on success
+- [ ] 3.3 Add auth middleware that protects `/api/feed` and `/api/summary`
+- [ ] 3.4 Add `POST /api/logout` route that clears the session cookie
+
+## Phase 4 – Summary Generation
+- [ ] 4.1 Write a `summarise(title, url)` function that calls Anthropic `claude-haiku-4-5`
+- [ ] 4.2 Prompt: ask for a 1–2 sentence neutral Norwegian summary of the article
+- [ ] 4.3 Add `POST /api/summary` route that accepts `{ url, title }`, returns `{ summary }`
+- [ ] 4.4 Add in-memory cache: skip Anthropic call if summary for URL already exists
+- [ ] 4.5 Return a clear error message if the Anthropic call fails
+
+## Phase 5 – Frontend
+- [ ] 5.1 Create `public/index.html` served by Hono's static file middleware
+- [ ] 5.2 Build login screen (password field + submit button) using Alpine.js
+- [ ] 5.3 On login success, show the news feed (fetch `/api/feed`)
+- [ ] 5.4 Render each article as a card: title + timestamp + "Les mer" link
+- [ ] 5.5 On article click, call `/api/summary` and display result below the title
+- [ ] 5.6 Show spinner while summary is loading
+- [ ] 5.7 Show inline error message if summary fails
+- [ ] 5.8 Style with Tailwind CSS (CDN) — mobile-first, clean and minimal
+
+## Phase 6 – Polish & Verification
+- [ ] 6.1 Test full flow locally: login → feed → summary → error state
+- [ ] 6.2 Verify RSS cache works (no duplicate fetches within 1 minute)
+- [ ] 6.3 Verify summary cache works (no duplicate Anthropic calls for same article)
+- [ ] 6.4 Check mobile layout on a narrow viewport
+- [ ] 6.5 Review `.env` handling — make sure no secrets are logged or exposed
