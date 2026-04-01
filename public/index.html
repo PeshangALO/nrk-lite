@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="no">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NRK Lite</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  </head>
+  <body class="bg-gray-50 text-gray-900 min-h-screen">
+
+    <!-- Login -->
+    <div
+      x-data="login()"
+      x-show="!loggedIn"
+      class="flex items-center justify-center min-h-screen px-4"
+    >
+      <div class="w-full max-w-sm bg-white rounded-2xl shadow-sm p-8">
+        <h1 class="text-2xl font-bold mb-1">NRK Lite</h1>
+        <p class="text-sm text-gray-500 mb-6">Logg inn for å lese nyheter</p>
+
+        <form @submit.prevent="submit">
+          <label class="block text-sm font-medium mb-1" for="password">Passord</label>
+          <input
+            id="password"
+            type="password"
+            x-model="password"
+            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 mb-3"
+            placeholder="Skriv inn passord"
+            autofocus
+          />
+          <p x-show="error" x-text="error" class="text-red-600 text-sm mb-3"></p>
+          <button
+            type="submit"
+            :disabled="loading"
+            class="w-full bg-gray-900 text-white rounded-lg py-2 text-sm font-medium hover:bg-gray-700 disabled:opacity-50 transition-colors"
+          >
+            <span x-show="!loading">Logg inn</span>
+            <span x-show="loading">Logger inn…</span>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Feed -->
+    <div
+      x-data="feed()"
+      x-show="loggedIn"
+      class="max-w-2xl mx-auto px-4 py-8"
+    >
+      <div class="flex items-center justify-between mb-6">
+        <h1 class="text-2xl font-bold">NRK Lite</h1>
+        <button
+          @click="logout"
+          class="text-sm text-gray-500 hover:text-gray-900 transition-colors"
+        >Logg ut</button>
+      </div>
+
+      <!-- Loading feed -->
+      <div x-show="loadingFeed" class="space-y-3">
+        <template x-for="i in 6">
+          <div class="bg-white rounded-xl p-4 shadow-sm animate-pulse">
+            <div class="h-4 bg-gray-200 rounded w-3/4 mb-2"></div>
+            <div class="h-3 bg-gray-100 rounded w-1/4"></div>
+          </div>
+        </template>
+      </div>
+
+      <!-- Feed error -->
+      <div x-show="feedError" class="bg-red-50 text-red-700 rounded-xl p-4 text-sm">
+        Kunne ikke hente nyheter. <button @click="loadFeed" class="underline">Prøv igjen</button>
+      </div>
+
+      <!-- Articles -->
+      <div x-show="!loadingFeed && !feedError" class="space-y-3">
+        <template x-for="article in articles" :key="article.link">
+          <div
+            class="bg-white rounded-xl p-4 shadow-sm cursor-pointer hover:shadow-md transition-shadow"
+            @click="toggle(article)"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <h2 class="text-sm font-semibold leading-snug" x-text="article.title"></h2>
+              <span
+                class="text-gray-400 text-lg shrink-0 transition-transform duration-200"
+                :class="article.open ? 'rotate-45' : ''"
+              >+</span>
+            </div>
+            <p class="text-xs text-gray-400 mt-1" x-text="formatDate(article.pubDate)"></p>
+
+            <!-- Summary area -->
+            <div x-show="article.open" class="mt-3 pt-3 border-t border-gray-100">
+              <!-- Loading -->
+              <div x-show="article.loadingSummary" class="flex items-center gap-2 text-sm text-gray-400">
+                <svg class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path>
+                </svg>
+                Henter sammendrag…
+              </div>
+              <!-- Error -->
+              <p x-show="article.summaryError" class="text-sm text-red-600" x-text="article.summaryError"></p>
+              <!-- Summary text -->
+              <p x-show="article.summary" class="text-sm text-gray-700 leading-relaxed" x-text="article.summary"></p>
+              <!-- Link -->
+              <a
+                x-show="article.open"
+                :href="article.link"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-block mt-2 text-xs text-gray-400 hover:text-gray-700 underline transition-colors"
+                @click.stop
+              >Les på NRK.no →</a>
+            </div>
+          </div>
+        </template>
+      </div>
+    </div>
+
+    <script>
+      // Shared login state
+      const state = { loggedIn: Alpine?.store?.('auth')?.loggedIn ?? !!sessionStorage.getItem('loggedIn') };
+
+      function login() {
+        return {
+          password: '',
+          loading: false,
+          error: '',
+          loggedIn: !!sessionStorage.getItem('loggedIn'),
+          async submit() {
+            this.loading = true;
+            this.error = '';
+            try {
+              const res = await fetch('/api/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: this.password }),
+              });
+              if (!res.ok) {
+                this.error = 'Feil passord. Prøv igjen.';
+              } else {
+                sessionStorage.setItem('loggedIn', '1');
+                this.loggedIn = true;
+                // trigger feed component
+                window.dispatchEvent(new CustomEvent('logged-in'));
+              }
+            } catch {
+              this.error = 'Noe gikk galt. Sjekk tilkoblingen.';
+            } finally {
+              this.loading = false;
+            }
+          },
+        };
+      }
+
+      function feed() {
+        return {
+          loggedIn: !!sessionStorage.getItem('loggedIn'),
+          articles: [],
+          loadingFeed: false,
+          feedError: false,
+
+          init() {
+            if (this.loggedIn) this.loadFeed();
+            window.addEventListener('logged-in', () => {
+              this.loggedIn = true;
+              this.loadFeed();
+            });
+          },
+
+          async loadFeed() {
+            this.loadingFeed = true;
+            this.feedError = false;
+            try {
+              const res = await fetch('/api/feed');
+              if (!res.ok) throw new Error();
+              const data = await res.json();
+              this.articles = data.articles.map(a => ({
+                ...a,
+                open: false,
+                summary: '',
+                loadingSummary: false,
+                summaryError: '',
+              }));
+            } catch {
+              this.feedError = true;
+            } finally {
+              this.loadingFeed = false;
+            }
+          },
+
+          async toggle(article) {
+            article.open = !article.open;
+            if (!article.open || article.summary || article.loadingSummary) return;
+
+            article.loadingSummary = true;
+            article.summaryError = '';
+            try {
+              const res = await fetch('/api/summary', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title: article.title, url: article.link }),
+              });
+              if (!res.ok) throw new Error();
+              const data = await res.json();
+              article.summary = data.summary;
+            } catch {
+              article.summaryError = 'Kunne ikke generere sammendrag.';
+            } finally {
+              article.loadingSummary = false;
+            }
+          },
+
+          async logout() {
+            await fetch('/api/logout', { method: 'POST' });
+            sessionStorage.removeItem('loggedIn');
+            this.loggedIn = false;
+            window.dispatchEvent(new CustomEvent('logged-out'));
+          },
+
+          formatDate(pubDate) {
+            return new Date(pubDate).toLocaleString('no-NO', {
+              day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+            });
+          },
+        };
+      }
+    </script>
+  </body>
+</html>

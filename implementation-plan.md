@@ -27,15 +27,15 @@
 - [x] 4.4 Add in-memory cache: skip Anthropic call if summary for URL already exists
 - [x] 4.5 Return a clear error message if the Anthropic call fails
 
-## Phase 5 – Frontend
-- [ ] 5.1 Create `public/index.html` served by Hono's static file middleware
-- [ ] 5.2 Build login screen (password field + submit button) using Alpine.js
-- [ ] 5.3 On login success, show the news feed (fetch `/api/feed`)
-- [ ] 5.4 Render each article as a card: title + timestamp + "Les mer" link
-- [ ] 5.5 On article click, call `/api/summary` and display result below the title
-- [ ] 5.6 Show spinner while summary is loading
-- [ ] 5.7 Show inline error message if summary fails
-- [ ] 5.8 Style with Tailwind CSS (CDN) — mobile-first, clean and minimal
+## Phase 5 – Frontend ✅
+- [x] 5.1 Create `public/index.html` served by Hono's static file middleware
+- [x] 5.2 Build login screen (password field + submit button) using Alpine.js
+- [x] 5.3 On login success, show the news feed (fetch `/api/feed`)
+- [x] 5.4 Render each article as a card: title + timestamp + "Les mer" link
+- [x] 5.5 On article click, call `/api/summary` and display result below the title
+- [x] 5.6 Show spinner while summary is loading
+- [x] 5.7 Show inline error message if summary fails
+- [x] 5.8 Style with Tailwind CSS (CDN) — mobile-first, clean and minimal
 
 ## Phase 6 – Polish & Verification
 - [ ] 6.1 Test full flow locally: login → feed → summary → error state
