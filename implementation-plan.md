@@ -7,12 +7,12 @@
 - [x] 1.4 Add `.env` to `.gitignore`
 - [x] 1.5 Create basic `server.ts` entry point with a health-check route (`GET /api/health`)
 
-## Phase 2 – RSS Feed
-- [ ] 2.1 Write a `fetchFeed()` function that fetches `https://www.nrk.no/toppsaker.rss`
-- [ ] 2.2 Parse the XML response and extract: title, link, pubDate per item
-- [ ] 2.3 Validate the parsed shape with Zod
-- [ ] 2.4 Add `GET /api/feed` route that returns articles as JSON
-- [ ] 2.5 Add server-side RSS cache (max 1 fetch per minute)
+## Phase 2 – RSS Feed ✅
+- [x] 2.1 Write a `fetchFeed()` function that fetches `https://www.nrk.no/toppsaker.rss`
+- [x] 2.2 Parse the XML response and extract: title, link, pubDate per item
+- [x] 2.3 Validate the parsed shape with Zod
+- [x] 2.4 Add `GET /api/feed` route that returns articles as JSON
+- [x] 2.5 Add server-side RSS cache (max 1 fetch per minute)
 
 ## Phase 3 – Authentication
 - [ ] 3.1 Add `POST /api/login` route that checks password against `APP_PASSWORD` env var
