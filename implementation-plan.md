@@ -20,12 +20,12 @@
 - [x] 3.3 Add auth middleware that protects `/api/feed` and `/api/summary`
 - [x] 3.4 Add `POST /api/logout` route that clears the session cookie
 
-## Phase 4 – Summary Generation
-- [ ] 4.1 Write a `summarise(title, url)` function that calls Anthropic `claude-haiku-4-5`
-- [ ] 4.2 Prompt: ask for a 1–2 sentence neutral Norwegian summary of the article
-- [ ] 4.3 Add `POST /api/summary` route that accepts `{ url, title }`, returns `{ summary }`
-- [ ] 4.4 Add in-memory cache: skip Anthropic call if summary for URL already exists
-- [ ] 4.5 Return a clear error message if the Anthropic call fails
+## Phase 4 – Summary Generation ✅
+- [x] 4.1 Write a `summarise(title, url)` function that calls Anthropic `claude-haiku-4-5`
+- [x] 4.2 Prompt: ask for a 1–2 sentence neutral Norwegian summary of the article
+- [x] 4.3 Add `POST /api/summary` route that accepts `{ url, title }`, returns `{ summary }`
+- [x] 4.4 Add in-memory cache: skip Anthropic call if summary for URL already exists
+- [x] 4.5 Return a clear error message if the Anthropic call fails
 
 ## Phase 5 – Frontend
 - [ ] 5.1 Create `public/index.html` served by Hono's static file middleware

@@ -3,6 +3,13 @@ import { serveStatic } from "hono/bun";
 import { jwt, sign } from "hono/jwt";
 import { setCookie, deleteCookie } from "hono/cookie";
 import { fetchFeed } from "./feed";
+import { summarise } from "./summary";
+import { z } from "zod";
+
+const SummaryRequestSchema = z.object({
+  title: z.string(),
+  url: z.string().url(),
+});
 
 const JWT_SECRET = process.env.APP_PASSWORD ?? "changeme";
 const COOKIE_NAME = "session";
@@ -49,6 +56,18 @@ api.get("/feed", async (c) => {
     return c.json({ articles });
   } catch {
     return c.json({ error: "Kunne ikke hente nyheter" }, 500);
+  }
+});
+
+api.post("/summary", async (c) => {
+  const parsed = SummaryRequestSchema.safeParse(await c.req.json());
+  if (!parsed.success) return c.json({ error: "Ugyldig forespørsel" }, 400);
+
+  try {
+    const summary = await summarise(parsed.data.title, parsed.data.url);
+    return c.json({ summary });
+  } catch {
+    return c.json({ error: "Kunne ikke generere sammendrag" }, 500);
   }
 });
 
