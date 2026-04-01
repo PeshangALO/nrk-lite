@@ -1,11 +1,11 @@
 # Implementation Plan – NRK Lite
 
-## Phase 1 – Project Setup
-- [ ] 1.1 Init Bun project (`bun init`)
-- [ ] 1.2 Install dependencies: `hono`, `@anthropic-ai/sdk`, `zod`
-- [ ] 1.3 Create `.env` file with `ANTHROPIC_API_KEY` and `APP_PASSWORD`
-- [ ] 1.4 Add `.env` to `.gitignore`
-- [ ] 1.5 Create basic `server.ts` entry point with a health-check route (`GET /`)
+## Phase 1 – Project Setup ✅
+- [x] 1.1 Init Bun project (`bun init`)
+- [x] 1.2 Install dependencies: `hono`, `@anthropic-ai/sdk`, `zod`
+- [x] 1.3 Create `.env` file with `ANTHROPIC_API_KEY` and `APP_PASSWORD`
+- [x] 1.4 Add `.env` to `.gitignore`
+- [x] 1.5 Create basic `server.ts` entry point with a health-check route (`GET /api/health`)
 
 ## Phase 2 – RSS Feed
 - [ ] 2.1 Write a `fetchFeed()` function that fetches `https://www.nrk.no/toppsaker.rss`
