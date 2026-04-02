@@ -7,6 +7,7 @@ const ArticleSchema = z.object({
   title: z.string(),
   link: z.string().url(),
   pubDate: z.string(),
+  imageUrl: z.string().url().optional(),
 });
 
 export type Article = z.infer<typeof ArticleSchema>;
@@ -24,8 +25,10 @@ function parseRSS(xml: string): Article[] {
       ?? item.match(/<guid[^>]*>(.*?)<\/guid>/)?.[1]
       ?? "";
     const pubDate = item.match(/<pubDate>(.*?)<\/pubDate>/)?.[1] ?? "";
+    const imageUrl = item.match(/<media:content[^>]+medium="image"[^>]+url="([^"]+)"/)?.[1]
+      ?? item.match(/<media:content[^>]+url="([^"]+)"[^>]+medium="image"/)?.[1];
 
-    const result = ArticleSchema.safeParse({ title, link, pubDate });
+    const result = ArticleSchema.safeParse({ title, link, pubDate, imageUrl });
     return result.success ? [result.data] : [];
   });
 }
