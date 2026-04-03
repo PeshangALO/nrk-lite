@@ -5,37 +5,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>NRK Lite</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: { nrk: '#0059b3' },
+            fontFamily: { sans: ['NRK Sans', 'Arial', 'sans-serif'] },
+          }
+        }
+      }
+    </script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <style>
       [x-cloak] { display: none !important; }
-      .ticker-track {
-        display: flex;
-        gap: 2rem;
-        white-space: nowrap;
-        animation: ticker-scroll 40s linear infinite;
-      }
-      .ticker-track:hover { animation-play-state: paused; }
-      @keyframes ticker-scroll {
-        0%   { transform: translateX(0); }
-        100% { transform: translateX(-50%); }
-      }
-      .card img { transition: transform 0.35s ease; }
-      .card:hover img { transform: scale(1.04); }
+      .card img { transition: transform 0.3s ease; }
+      .card:hover img { transform: scale(1.03); }
+      .card:hover h2, .card:hover h3 { text-decoration: underline; }
     </style>
   </head>
-  <body class="bg-gray-50 text-gray-900 min-h-screen">
+  <body class="bg-white text-gray-900 text-[15px]">
 
-    <!-- Login -->
+    <!-- ── Login ─────────────────────────────────────────────────── -->
     <div x-data="login()" x-show="!loggedIn" x-cloak
-      class="flex items-center justify-center min-h-screen px-6 bg-white">
+      class="flex items-center justify-center min-h-screen bg-white px-6">
       <div class="w-full max-w-sm">
-        <div class="text-3xl font-bold mb-8">NRK Lite</div>
+        <div class="text-[#0059b3] font-bold text-3xl mb-8 tracking-tight">NRK</div>
         <form @submit.prevent="submit" class="space-y-4">
           <input type="password" x-model="password" autofocus placeholder="Passord"
-            class="w-full border-b border-gray-300 py-2 text-base bg-transparent focus:outline-none focus:border-gray-900" />
+            class="w-full border-b-2 border-gray-300 py-2 text-base focus:outline-none focus:border-[#0059b3]" />
           <p x-show="error" x-text="error" class="text-red-600 text-sm"></p>
           <button type="submit" :disabled="loading"
-            class="w-full bg-gray-900 text-white rounded-lg py-3 font-semibold text-sm hover:bg-gray-700 disabled:opacity-40 transition-colors">
+            class="w-full bg-[#0059b3] text-white py-3 font-bold text-sm hover:bg-blue-800 disabled:opacity-40 transition-colors">
             <span x-show="!loading">Logg inn</span>
             <span x-show="loading">Logger inn…</span>
           </button>
@@ -43,124 +43,256 @@
       </div>
     </div>
 
-    <!-- App -->
+    <!-- ── App ───────────────────────────────────────────────────── -->
     <div x-data="{ loggedIn: !!sessionStorage.getItem('loggedIn') }" x-show="loggedIn" x-cloak
       @logged-in.window="loggedIn = true" @logged-out.window="loggedIn = false">
 
-      <!-- Sticky header + ticker -->
-      <div class="sticky top-0 z-10">
-        <header class="bg-white border-b border-gray-200">
-          <div class="max-w-4xl mx-auto px-4 h-12 flex items-center justify-between">
-            <span class="font-bold text-lg tracking-tight">NRK Lite</span>
-            <button onclick="fetch('/api/logout',{method:'POST'}).then(()=>{sessionStorage.removeItem('loggedIn');window.dispatchEvent(new CustomEvent('logged-out'))})"
-              class="text-sm text-gray-400 hover:text-gray-900 transition-colors">Logg ut</button>
-          </div>
-        </header>
-        <div x-data="{ ready: false }" @homepage-ready.window="ready = true"
-          x-show="ready" x-cloak
-          class="bg-gray-900 text-white overflow-hidden h-8 flex items-center select-none">
-          <span class="shrink-0 text-xs font-bold uppercase tracking-widest px-3 border-r border-gray-700 leading-none">Siste</span>
-          <div class="overflow-hidden flex-1 ml-3">
-            <div class="ticker-track">
-              <template x-for="(a, i) in [...$store.ticker, ...$store.ticker]" :key="i">
-                <a :href="a.link" target="_blank" rel="noopener noreferrer"
-                  class="text-xs text-gray-300 hover:text-white transition-colors shrink-0" x-text="a.title"></a>
-              </template>
-            </div>
-          </div>
+      <!-- Header -->
+      <header class="bg-[#0059b3] text-white">
+        <div class="max-w-5xl mx-auto px-4 h-12 flex items-center justify-between">
+          <span class="font-bold text-xl tracking-tight">NRK</span>
+          <nav class="hidden sm:flex items-center gap-6 text-sm font-medium">
+            <span class="opacity-80">Nyheter</span>
+            <span class="opacity-80">Sport</span>
+            <span class="opacity-80">Kultur</span>
+            <span class="opacity-80">Distrikt</span>
+          </nav>
+          <button onclick="fetch('/api/logout',{method:'POST'}).then(()=>{sessionStorage.removeItem('loggedIn');window.dispatchEvent(new CustomEvent('logged-out'))})"
+            class="text-xs opacity-70 hover:opacity-100 transition-opacity">Logg ut</button>
         </div>
-      </div>
+      </header>
 
       <!-- Main -->
-      <main x-data="homepage()" class="max-w-4xl mx-auto px-4 py-6 pb-16">
+      <main x-data="homepage()" class="max-w-5xl mx-auto px-4 py-6 pb-20">
 
         <!-- Error -->
-        <div x-show="error" class="bg-red-50 text-red-700 rounded-xl p-4 text-sm">
+        <div x-show="error" class="bg-red-50 border border-red-200 text-red-700 rounded p-4 text-sm mb-6">
           Kunne ikke laste forsiden.
           <button @click="init()" class="underline ml-1">Prøv igjen</button>
         </div>
 
         <!-- Skeleton -->
-        <div x-show="loading" class="grid grid-cols-2 sm:grid-cols-3 gap-4 animate-pulse">
-          <template x-for="i in 9">
-            <div class="bg-white rounded-xl overflow-hidden">
-              <div class="h-40 bg-gray-200"></div>
-              <div class="p-3 space-y-2">
+        <div x-show="loading" class="animate-pulse space-y-6">
+          <div class="space-y-3">
+            <template x-for="i in 6">
+              <div class="flex gap-3 py-3 border-b border-gray-100">
+                <div class="h-3 bg-gray-200 rounded w-16 shrink-0 mt-1"></div>
                 <div class="h-3 bg-gray-200 rounded w-full"></div>
-                <div class="h-3 bg-gray-100 rounded w-2/3"></div>
               </div>
-            </div>
-          </template>
+            </template>
+          </div>
+          <div class="h-72 bg-gray-200 rounded"></div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="h-48 bg-gray-200 rounded"></div>
+            <div class="h-48 bg-gray-200 rounded"></div>
+          </div>
+          <div class="grid grid-cols-3 gap-4">
+            <template x-for="i in 6">
+              <div class="h-40 bg-gray-200 rounded"></div>
+            </template>
+          </div>
         </div>
 
-        <!-- Grid -->
-        <div x-show="!loading && !error"
-          class="grid grid-cols-2 sm:grid-cols-3 gap-4">
-          <template x-for="article in visible" :key="article.link">
-            <article class="card bg-white rounded-xl overflow-hidden cursor-pointer"
-              @click="toggle(article)">
+        <div x-show="!loading && !error">
+
+          <!-- ① Newsflash list (text-only, newest articles) -->
+          <section class="mb-8 border-t-2 border-[#0059b3]">
+            <h2 class="text-xs font-bold uppercase tracking-widest text-[#0059b3] py-2">Siste nytt</h2>
+            <ul class="divide-y divide-gray-100">
+              <template x-for="a in data.newsflash" :key="a.link">
+                <li>
+                  <a :href="a.link" target="_blank" rel="noopener noreferrer"
+                    class="flex gap-4 py-3 hover:bg-gray-50 transition-colors group">
+                    <time class="text-xs text-gray-400 shrink-0 w-12 mt-0.5 tabular-nums" x-text="clock(a.pubDate)"></time>
+                    <div class="flex-1 min-w-0">
+                      <span x-show="a.category" x-text="a.category"
+                        class="text-xs font-bold text-[#0059b3] uppercase tracking-wide block mb-0.5" x-text="a.category"></span>
+                      <p class="text-sm font-semibold leading-snug group-hover:underline" x-text="a.title"></p>
+                    </div>
+                  </a>
+                </li>
+              </template>
+            </ul>
+          </section>
+
+          <!-- ② Hero -->
+          <section class="mb-8">
+            <article class="card cursor-pointer" @click="toggle(data.hero)">
               <div class="overflow-hidden">
-                <img :src="article.imageUrl" :alt="article.title"
-                  class="w-full h-40 object-cover" loading="lazy" />
+                <img :src="data.hero.imageUrl" :alt="data.hero.title"
+                  class="w-full aspect-video object-cover" loading="eager" />
               </div>
-              <div class="p-3">
-                <h3 class="text-sm font-semibold leading-snug" x-text="article.title"></h3>
-                <p class="text-xs text-gray-400 mt-1" x-text="fmt(article.pubDate)"></p>
-                <template x-if="article.open">
-                  <div class="mt-2 pt-2 border-t border-gray-100">
-                    <div x-show="article.loadingSummary" class="flex items-center gap-1 text-xs text-gray-400">
-                      <svg class="animate-spin h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24">
+              <div class="pt-3">
+                <span x-show="data.hero.category" x-text="data.hero.category"
+                  class="text-xs font-bold text-[#0059b3] uppercase tracking-wide"></span>
+                <h2 class="text-2xl sm:text-3xl font-bold leading-tight mt-1" x-text="data.hero.title"></h2>
+                <p class="text-xs text-gray-400 mt-1" x-text="fmt(data.hero.pubDate)"></p>
+                <template x-if="data.hero.open">
+                  <div class="mt-3 pt-3 border-t border-gray-100" @click.stop>
+                    <div x-show="data.hero.loadingSummary" class="flex items-center gap-2 text-sm text-gray-400">
+                      <svg class="animate-spin h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24">
                         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                         <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
                       </svg>
-                      Henter…
+                      Henter sammendrag…
                     </div>
-                    <p x-show="article.summaryError" x-text="article.summaryError" class="text-xs text-red-500"></p>
-                    <p x-show="article.summary" x-text="article.summary" class="text-xs text-gray-700 leading-relaxed"></p>
-                    <a :href="article.link" target="_blank" rel="noopener noreferrer"
-                      class="inline-block mt-1 text-xs text-gray-400 hover:text-gray-800 underline" @click.stop>Les →</a>
+                    <p x-show="data.hero.summaryError" x-text="data.hero.summaryError" class="text-sm text-red-500"></p>
+                    <p x-show="data.hero.summary" x-text="data.hero.summary" class="text-sm text-gray-700 leading-relaxed"></p>
+                    <a :href="data.hero.link" target="_blank" rel="noopener noreferrer"
+                      class="inline-block mt-2 text-sm text-[#0059b3] hover:underline font-medium">Les saken →</a>
                   </div>
                 </template>
               </div>
             </article>
-          </template>
-        </div>
+          </section>
 
-        <!-- Sentinel + spinner -->
-        <div x-show="!loading && !error">
-          <div id="sentinel" class="h-8 mt-4"></div>
-          <div x-show="loadingMore" class="py-4 flex justify-center">
-            <svg class="animate-spin h-5 w-5 text-gray-300" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-            </svg>
-          </div>
-        </div>
+          <!-- ③ Featured: 2 side-by-side -->
+          <section class="mb-8 grid grid-cols-1 sm:grid-cols-2 gap-px bg-gray-200">
+            <template x-for="a in data.featured" :key="a.link">
+              <article class="card bg-white cursor-pointer p-0" @click="toggle(a)">
+                <div class="overflow-hidden">
+                  <img :src="a.imageUrl" :alt="a.title"
+                    class="w-full aspect-video object-cover" loading="lazy" />
+                </div>
+                <div class="pt-3 pb-4 px-0">
+                  <span x-show="a.category" x-text="a.category"
+                    class="text-xs font-bold text-[#0059b3] uppercase tracking-wide"></span>
+                  <h2 class="text-lg font-bold leading-snug mt-0.5" x-text="a.title"></h2>
+                  <p class="text-xs text-gray-400 mt-1" x-text="fmt(a.pubDate)"></p>
+                  <template x-if="a.open">
+                    <div class="mt-2 pt-2 border-t border-gray-100" @click.stop>
+                      <div x-show="a.loadingSummary" class="flex items-center gap-1 text-xs text-gray-400">
+                        <svg class="animate-spin h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24">
+                          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                        </svg>
+                        Henter…
+                      </div>
+                      <p x-show="a.summaryError" x-text="a.summaryError" class="text-xs text-red-500"></p>
+                      <p x-show="a.summary" x-text="a.summary" class="text-xs text-gray-700 leading-relaxed"></p>
+                      <a :href="a.link" target="_blank" rel="noopener noreferrer"
+                        class="inline-block mt-1 text-xs text-[#0059b3] hover:underline font-medium">Les saken →</a>
+                    </div>
+                  </template>
+                </div>
+              </article>
+            </template>
+          </section>
 
+          <!-- ④ Grid: 3 columns -->
+          <section class="mb-8">
+            <h2 class="text-xs font-bold uppercase tracking-widest text-gray-400 border-t border-gray-200 pt-3 mb-4">Mer fra NRK</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-6">
+              <template x-for="a in data.grid" :key="a.link">
+                <article class="card cursor-pointer" @click="toggle(a)">
+                  <div class="overflow-hidden">
+                    <img :src="a.imageUrl" :alt="a.title"
+                      class="w-full aspect-video object-cover" loading="lazy" />
+                  </div>
+                  <div class="pt-2">
+                    <span x-show="a.category" x-text="a.category"
+                      class="text-xs font-bold text-[#0059b3] uppercase tracking-wide"></span>
+                    <h3 class="text-sm font-bold leading-snug mt-0.5" x-text="a.title"></h3>
+                    <p class="text-xs text-gray-400 mt-1" x-text="fmt(a.pubDate)"></p>
+                    <template x-if="a.open">
+                      <div class="mt-2 pt-2 border-t border-gray-100" @click.stop>
+                        <div x-show="a.loadingSummary" class="flex items-center gap-1 text-xs text-gray-400">
+                          <svg class="animate-spin h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                          </svg>
+                          Henter…
+                        </div>
+                        <p x-show="a.summaryError" x-text="a.summaryError" class="text-xs text-red-500"></p>
+                        <p x-show="a.summary" x-text="a.summary" class="text-xs text-gray-700 leading-relaxed"></p>
+                        <a :href="a.link" target="_blank" rel="noopener noreferrer"
+                          class="inline-block mt-1 text-xs text-[#0059b3] hover:underline font-medium">Les saken →</a>
+                      </div>
+                    </template>
+                  </div>
+                </article>
+              </template>
+            </div>
+          </section>
+
+          <!-- ⑤ Stream: infinite scroll, same 3-col grid -->
+          <section x-show="stream.length > 0">
+            <h2 class="text-xs font-bold uppercase tracking-widest text-gray-400 border-t border-gray-200 pt-3 mb-4">Flere saker</h2>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-6">
+              <template x-for="a in stream" :key="a.link">
+                <article class="card cursor-pointer" @click="toggle(a)">
+                  <div class="overflow-hidden">
+                    <img :src="a.imageUrl" :alt="a.title"
+                      class="w-full aspect-video object-cover" loading="lazy" />
+                  </div>
+                  <div class="pt-2">
+                    <span x-show="a.category" x-text="a.category"
+                      class="text-xs font-bold text-[#0059b3] uppercase tracking-wide"></span>
+                    <h3 class="text-sm font-bold leading-snug mt-0.5" x-text="a.title"></h3>
+                    <p class="text-xs text-gray-400 mt-1" x-text="fmt(a.pubDate)"></p>
+                    <template x-if="a.open">
+                      <div class="mt-2 pt-2 border-t border-gray-100" @click.stop>
+                        <div x-show="a.loadingSummary" class="flex items-center gap-1 text-xs text-gray-400">
+                          <svg class="animate-spin h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+                          </svg>
+                          Henter…
+                        </div>
+                        <p x-show="a.summaryError" x-text="a.summaryError" class="text-xs text-red-500"></p>
+                        <p x-show="a.summary" x-text="a.summary" class="text-xs text-gray-700 leading-relaxed"></p>
+                        <a :href="a.link" target="_blank" rel="noopener noreferrer"
+                          class="inline-block mt-1 text-xs text-[#0059b3] hover:underline font-medium">Les saken →</a>
+                      </div>
+                    </template>
+                  </div>
+                </article>
+              </template>
+            </div>
+            <!-- Sentinel -->
+            <div id="sentinel" class="h-8 mt-6"></div>
+            <div x-show="loadingMore" class="py-4 flex justify-center">
+              <svg class="animate-spin h-5 w-5 text-gray-300" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
+              </svg>
+            </div>
+          </section>
+
+        </div>
       </main>
     </div>
 
     <script>
-      document.addEventListener('alpine:init', () => {
-        Alpine.store('ticker', []);
-      });
-
       function fmt(d) {
-        return new Date(d).toLocaleString('no-NO', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' });
+        return new Date(d).toLocaleString('no-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      }
+
+      function clock(d) {
+        return new Date(d).toLocaleTimeString('no-NO', { hour: '2-digit', minute: '2-digit' });
+      }
+
+      function decorate(a) {
+        return { ...a, open: false, summary: '', loadingSummary: false, summaryError: '' };
       }
 
       async function fetchSummary(article) {
         if (article.summary || article.loadingSummary) return;
-        article.loadingSummary = true; article.summaryError = '';
+        article.loadingSummary = true;
+        article.summaryError = '';
         try {
           const res = await fetch('/api/summary', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ title: article.title, url: article.link }),
           });
           if (!res.ok) throw new Error();
           article.summary = (await res.json()).summary;
-        } catch { article.summaryError = 'Kunne ikke generere sammendrag.'; }
-        finally { article.loadingSummary = false; }
+        } catch {
+          article.summaryError = 'Kunne ikke generere sammendrag.';
+        } finally {
+          article.loadingSummary = false;
+        }
       }
 
       function login() {
@@ -171,27 +303,34 @@
             this.loading = true; this.error = '';
             try {
               const res = await fetch('/api/login', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ password: this.password }),
               });
               if (!res.ok) { this.error = 'Feil passord. Prøv igjen.'; return; }
               sessionStorage.setItem('loggedIn', '1');
               this.loggedIn = true;
               window.dispatchEvent(new CustomEvent('logged-in'));
-            } catch { this.error = 'Noe gikk galt.'; }
-            finally { this.loading = false; }
+            } catch {
+              this.error = 'Noe gikk galt.';
+            } finally {
+              this.loading = false;
+            }
           },
         };
       }
 
       function homepage() {
         return {
-          all: [],        // full pool of decorated articles (with images)
-          visible: [],    // currently rendered slice
-          PAGE: 12,       // articles per load
+          data: null,
+          stream: [],         // visible slice of stream pool
+          streamPool: [],     // full stream pool
+          PAGE: 12,
           loading: true,
           error: false,
           loadingMore: false,
+          fmt,
+          clock,
 
           async init() {
             this.loading = true; this.error = false;
@@ -200,36 +339,34 @@
               if (!res.ok) throw new Error();
               const d = await res.json();
 
-              // Build a single flat pool: all articles that have an image
-              const pool = [d.hero, ...d.featured, ...d.grid, ...(d.stream ?? [])]
-                .filter(a => a && a.imageUrl)
-                .map(a => ({ ...a, open: false, summary: '', loadingSummary: false, summaryError: '' }));
-
-              this.all = pool;
-              this.visible = pool.slice(0, this.PAGE);
-
-              Alpine.store('ticker', d.latest ?? []);
-              window.dispatchEvent(new CustomEvent('homepage-ready'));
-            } catch { this.error = true; }
-            finally { this.loading = false; }
-
+              this.data = {
+                newsflash: d.newsflash.map(decorate),
+                hero: decorate(d.hero),
+                featured: d.featured.map(decorate),
+                grid: d.grid.map(decorate),
+              };
+              this.streamPool = d.stream.map(decorate);
+              this.stream = this.streamPool.slice(0, this.PAGE);
+            } catch {
+              this.error = true;
+            } finally {
+              this.loading = false;
+            }
             this.$nextTick(() => this.setupObserver());
           },
 
           setupObserver() {
             const el = document.getElementById('sentinel');
             if (!el) return;
-            const io = new IntersectionObserver(entries => {
+            new IntersectionObserver(entries => {
               if (entries[0].isIntersecting) this.more();
-            }, { rootMargin: '300px' });
-            io.observe(el);
+            }, { rootMargin: '400px' }).observe(el);
           },
 
           more() {
-            if (this.loadingMore || this.visible.length >= this.all.length) return;
+            if (this.loadingMore || this.stream.length >= this.streamPool.length) return;
             this.loadingMore = true;
-            const next = this.all.slice(this.visible.length, this.visible.length + this.PAGE);
-            this.visible.push(...next);
+            this.stream.push(...this.streamPool.slice(this.stream.length, this.stream.length + this.PAGE));
             this.loadingMore = false;
           },
 
@@ -237,8 +374,6 @@
             article.open = !article.open;
             if (article.open) fetchSummary(article);
           },
-
-          fmt,
         };
       }
     </script>

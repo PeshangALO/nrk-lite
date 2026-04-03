@@ -1,10 +1,10 @@
 import { fetchFeed, FEEDS, Article } from "./feed";
 
 export interface HomepageViewModel {
-  hero: Article;
-  featured: Article[];  // 2 articles, medium cards
-  grid: Article[];      // up to 8 articles, small cards
-  latest: Article[];    // 6 articles for the ticker (no image required)
+  newsflash: Article[]; // 8 text-only latest headlines (top list)
+  hero: Article;        // 1 full-width lead story with image
+  featured: Article[];  // 2 side-by-side cards with images
+  grid: Article[];      // 9 articles in 3-column grid
   stream: Article[];    // remaining articles for infinite scroll
 }
 
@@ -86,24 +86,23 @@ export async function buildHomepage(): Promise<HomepageViewModel> {
 
   const used = new Set<string>();
 
-  // Hero: first article with an image
-  const withImage = all.filter((a) => a.imageUrl);
-  const hero = withImage[0];
+  // Newsflash: 8 latest text-only headlines (no image required), topic-diverse
+  const newsflash = pick(all, 8, used, { requireImage: false, topicCap: 1 });
+
+  // Hero: first remaining article with an image
+  const hero = all.find((a) => a.imageUrl && !used.has(a.link));
   if (!hero) throw new Error("No article with image available");
   used.add(hero.link);
 
-  // Featured: 2 articles, each from a different topic cluster than hero and each other
+  // Featured: 2 side-by-side cards with images
   const featured = pick(all, 2, used, { requireImage: true, topicCap: 1 });
 
-  // Grid: 8 articles, max 2 per topic cluster for variety
-  const grid = pick(all, 8, used, { requireImage: true, topicCap: 2 });
-
-  // Ticker (latest): next 6 articles regardless of image, topic-diverse
-  const latest = pick(all, 6, used, { requireImage: false, topicCap: 1 });
+  // Grid: 9 articles in 3-column grid, max 2 per topic for variety
+  const grid = pick(all, 9, used, { requireImage: true, topicCap: 2 });
 
   // Stream: everything left with an image, for infinite scroll
   const usedSnapshot = new Set(used);
   const stream = all.filter((a) => a.imageUrl && !usedSnapshot.has(a.link));
 
-  return { hero, featured, grid, latest, stream };
+  return { newsflash, hero, featured, grid, stream };
 }
