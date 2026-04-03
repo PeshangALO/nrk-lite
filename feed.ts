@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-const NRK_RSS_URL = "https://www.nrk.no/toppsaker.rss";
 const CACHE_TTL_MS = 60 * 1000; // 1 minute
 
 const ArticleSchema = z.object({
@@ -8,44 +7,65 @@ const ArticleSchema = z.object({
   link: z.string().url(),
   pubDate: z.string(),
   imageUrl: z.string().url().optional(),
+  category: z.string().optional(),
 });
 
 export type Article = z.infer<typeof ArticleSchema>;
 
-let cache: { articles: Article[]; fetchedAt: number } | null = null;
+const caches = new Map<string, { articles: Article[]; fetchedAt: number }>();
 
-function parseRSS(xml: string): Article[] {
+function parseRSS(xml: string, category?: string): Article[] {
   const items = xml.match(/<item>([\s\S]*?)<\/item>/g) ?? [];
 
   return items.flatMap((item) => {
-    const title = item.match(/<title><!\[CDATA\[(.*?)\]\]><\/title>/)?.[1]
-      ?? item.match(/<title>(.*?)<\/title>/)?.[1]
-      ?? "";
-    const link = item.match(/<link>(.*?)<\/link>/)?.[1]
-      ?? item.match(/<guid[^>]*>(.*?)<\/guid>/)?.[1]
-      ?? "";
+    const title =
+      item.match(/<title><!\[CDATA\[(.*?)\]\]><\/title>/)?.[1] ??
+      item.match(/<title>(.*?)<\/title>/)?.[1] ??
+      "";
+    const link =
+      item.match(/<link>(.*?)<\/link>/)?.[1] ??
+      item.match(/<guid[^>]*>(.*?)<\/guid>/)?.[1] ??
+      "";
     const pubDate = item.match(/<pubDate>(.*?)<\/pubDate>/)?.[1] ?? "";
-    const imageUrl = item.match(/<media:content[^>]+medium="image"[^>]+url="([^"]+)"/)?.[1]
-      ?? item.match(/<media:content[^>]+url="([^"]+)"[^>]+medium="image"/)?.[1];
+    const imageUrl =
+      item.match(/<media:content[^>]+medium="image"[^>]+url="([^"]+)"/)?.[1] ??
+      item.match(/<media:content[^>]+url="([^"]+)"[^>]+medium="image"/)?.[1];
 
-    const result = ArticleSchema.safeParse({ title, link, pubDate, imageUrl });
+    const result = ArticleSchema.safeParse({ title, link, pubDate, imageUrl, category });
     return result.success ? [result.data] : [];
   });
 }
 
-export async function fetchFeed(): Promise<Article[]> {
+export async function fetchFeed(url: string, category?: string): Promise<Article[]> {
   const now = Date.now();
+  const cached = caches.get(url);
 
-  if (cache && now - cache.fetchedAt < CACHE_TTL_MS) {
-    return cache.articles;
+  if (cached && now - cached.fetchedAt < CACHE_TTL_MS) {
+    return cached.articles;
   }
 
-  const res = await fetch(NRK_RSS_URL);
+  const res = await fetch(url);
   if (!res.ok) throw new Error(`Failed to fetch RSS: ${res.status}`);
 
   const xml = await res.text();
-  const articles = parseRSS(xml);
+  const articles = parseRSS(xml, category);
 
-  cache = { articles, fetchedAt: now };
+  caches.set(url, { articles, fetchedAt: now });
   return articles;
 }
+
+export const FEEDS: Record<string, { url: string; category: string }> = {
+  toppsaker:         { url: "https://www.nrk.no/toppsaker.rss",                  category: "Forsiden" },
+  nyheter:           { url: "https://www.nrk.no/nyheter/siste.rss",              category: "Nyheter" },
+  norge:             { url: "https://www.nrk.no/norge/toppsaker.rss",            category: "Innenriks" },
+  urix:              { url: "https://www.nrk.no/urix/toppsaker.rss",             category: "Urix" },
+  sapmi:             { url: "https://www.nrk.no/sapmi/oddasat.rss",              category: "NRK Sápmi" },
+  sport:             { url: "https://www.nrk.no/sport/toppsaker.rss",            category: "Sport" },
+  kultur:            { url: "https://www.nrk.no/kultur/toppsaker.rss",           category: "Kultur" },
+  livsstil:          { url: "https://www.nrk.no/livsstil/toppsaker.rss",         category: "Livsstil" },
+  viten:             { url: "https://www.nrk.no/viten/toppsaker.rss",            category: "Viten" },
+  dokumentar:        { url: "https://www.nrk.no/dokumentar/toppsaker.rss",       category: "Dokumentar" },
+  ytring:            { url: "https://www.nrk.no/ytring/toppsaker.rss",           category: "Ytring" },
+  filmpolitiet:      { url: "https://www.nrk.no/filmpolitiet/toppsaker.rss",     category: "Filmpolitiet" },
+  musikkanmeldelser: { url: "https://www.nrk.no/kultur/musikkanmeldelser.rss",   category: "Musikkanmeldelser" },
+};

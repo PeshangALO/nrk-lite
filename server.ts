@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { serveStatic } from "hono/bun";
 import { jwt, sign } from "hono/jwt";
 import { setCookie, deleteCookie } from "hono/cookie";
-import { fetchFeed } from "./feed";
+import { buildHomepage } from "./homepage";
 import { summarise } from "./summary";
 import { z } from "zod";
 
@@ -50,12 +50,12 @@ api.use(
   jwt({ secret: JWT_SECRET, alg: "HS256", cookie: COOKIE_NAME })
 );
 
-api.get("/feed", async (c) => {
+api.get("/homepage", async (c) => {
   try {
-    const articles = await fetchFeed();
-    return c.json({ articles });
+    const viewModel = await buildHomepage();
+    return c.json(viewModel);
   } catch {
-    return c.json({ error: "Kunne ikke hente nyheter" }, 500);
+    return c.json({ error: "Kunne ikke bygge forsiden" }, 500);
   }
 });
 
