@@ -281,12 +281,13 @@
         Alpine.store('nav', { filter: 'alle' });
       });
 
-      // Category groups for each nav button
+      // Category groups for each nav button (matching NRK's nav structure)
       const FILTER_CATEGORIES = {
         alle:     null,
-        nyheter:  ['Nyheter', 'Innenriks', 'Urix', 'NRK Sápmi'],
+        nyheter:  ['Nyheter', 'Innenriks', 'Urix', 'NRK Sápmi', 'Viten', 'Dokumentar'],
         sport:    ['Sport'],
-        kultur:   ['Kultur', 'Filmpolitiet', 'Musikkanmeldelser', 'Mat', 'Livsstil', 'Viten', 'Dokumentar', 'Ytring'],
+        kultur:   ['Kultur', 'Filmpolitiet', 'Musikkanmeldelser', 'Mat', 'Livsstil'],
+        humor:    ['Ytring'],
         distrikt: ['Buskerud', 'Innlandet', 'Møre og Romsdal', 'Nordland', 'Rogaland',
                    'Stor-Oslo', 'Sørlandet', 'Troms og Finnmark', 'Trøndelag',
                    'Vestfold og Telemark', 'Vestland', 'Østfold'],
@@ -299,6 +300,7 @@
             { key: 'nyheter',  label: 'Nyheter' },
             { key: 'sport',    label: 'Sport' },
             { key: 'kultur',   label: 'Kultur' },
+            { key: 'humor',    label: 'Humor' },
             { key: 'distrikt', label: 'Distrikt' },
           ],
           get active() { return Alpine.store('nav').filter; },
@@ -379,7 +381,7 @@
 
           get filter() { return Alpine.store('nav').filter; },
           get filterLabel() {
-            const labels = { nyheter: 'Nyheter', sport: 'Sport', kultur: 'Kultur', distrikt: 'Distrikt' };
+            const labels = { nyheter: 'Nyheter', sport: 'Sport', kultur: 'Kultur', humor: 'Humor', distrikt: 'Distrikt' };
             return labels[this.filter] ?? '';
           },
           get filteredArticles() {
