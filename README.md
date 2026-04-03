@@ -4,7 +4,7 @@ A personal NRK news reader that aggregates RSS feeds from NRK.no into a clean, i
 
 ## Features
 
-- Pulls from 13 NRK RSS feeds (nyheter, sport, kultur, urix, sápmi, and more)
+- Pulls from 27 NRK RSS feeds — national (nyheter, sport, kultur, urix, sápmi, mat, and more) and all 12 regional feeds
 - Deduplicates and sorts articles by publish date
 - Breaking news ticker across the top
 - On-demand AI summaries powered by Claude (Anthropic)
