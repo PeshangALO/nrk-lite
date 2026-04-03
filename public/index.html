@@ -323,14 +323,19 @@
         article.loadingSummary = true;
         article.summaryError = '';
         try {
+          console.log('[NRK Lite] Fetching summary for:', article.link);
           const res = await fetch('/api/summary', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ title: article.title, url: article.link }),
           });
-          if (!res.ok) throw new Error();
-          article.summary = (await res.json()).summary;
-        } catch {
+          console.log('[NRK Lite] Summary response status:', res.status);
+          const json = await res.json();
+          console.log('[NRK Lite] Summary response body:', json);
+          if (!res.ok) throw new Error(json.error ?? 'unknown error');
+          article.summary = json.summary;
+        } catch (e) {
+          console.error('[NRK Lite] Summary error:', e);
           article.summaryError = 'Kunne ikke generere sammendrag.';
         } finally {
           article.loadingSummary = false;
@@ -416,7 +421,16 @@
 
           toggle(article) {
             article.open = !article.open;
-            if (article.open) fetchSummary(article);
+            if (article.open) {
+              console.group('[NRK Lite] Article opened');
+              console.log('title:', article.title);
+              console.log('url:', article.link);
+              console.log('category:', article.category);
+              console.log('pubDate:', article.pubDate);
+              console.log('imageUrl:', article.imageUrl);
+              console.groupEnd();
+              fetchSummary(article);
+            }
           },
         };
       }
