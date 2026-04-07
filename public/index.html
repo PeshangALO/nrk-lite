@@ -356,7 +356,12 @@
         return escapeHtml(value).replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-gray-900">$1</strong>');
       }
 
+      function isRtlText(value) {
+        return /[\u0590-\u08FF]/.test(value);
+      }
+
       function summaryHtml(value) {
+        const rtl = isRtlText(value);
         const blocks = value
           .trim()
           .split(/\n{2,}/)
@@ -368,25 +373,29 @@
               const items = lines
                 .map(line => `<li>${formatSummaryInline(line.slice(2))}</li>`)
                 .join('');
-              return `<ul class="list-disc pl-4 space-y-1">${items}</ul>`;
+              return rtl
+                ? `<ul class="list-disc pr-4 space-y-1 text-right">${items}</ul>`
+                : `<ul class="list-disc pl-4 space-y-1 text-left">${items}</ul>`;
             }
 
             if (lines.every(line => /^\d+\.\s/.test(line))) {
               const items = lines
                 .map(line => `<li>${formatSummaryInline(line.replace(/^\d+\.\s/, ''))}</li>`)
                 .join('');
-              return `<ol class="list-decimal pl-4 space-y-1">${items}</ol>`;
+              return rtl
+                ? `<ol class="list-decimal pr-4 space-y-1 text-right">${items}</ol>`
+                : `<ol class="list-decimal pl-4 space-y-1 text-left">${items}</ol>`;
             }
 
             const paragraphs = lines
               .map(line => `<p>${formatSummaryInline(line)}</p>`)
               .join('');
-            return `<div class="space-y-1">${paragraphs}</div>`;
+            return `<div class="space-y-1 ${rtl ? "text-right" : "text-left"}">${paragraphs}</div>`;
           })
           .filter(Boolean)
           .join('<div class="h-2"></div>');
 
-        return `<div class="text-xs text-gray-700 leading-relaxed">${blocks}</div>`;
+        return `<div dir="${rtl ? "rtl" : "ltr"}" class="text-xs text-gray-700 leading-relaxed ${rtl ? "text-right" : "text-left"}">${blocks}</div>`;
       }
 
       async function fetchSummary(article) {
@@ -527,6 +536,13 @@
             return !room.imageUrl || room.wrapperClasses.includes('sistestripe');
           },
 
+          usesSideMediaLayout(room) {
+            const sideLayout =
+              room.wrapperClasses.includes('sidestilt') ||
+              room.roomClasses.includes('artwork-on-left-side');
+            return sideLayout && room.size >= 66;
+          },
+
           roomCardClasses(room) {
             const spans = {
               25: 'sm:col-span-3',
@@ -541,24 +557,28 @@
           },
 
           roomMediaWrapClasses(room) {
-            if (room.wrapperClasses.includes('sidestilt') || room.roomClasses.includes('artwork-on-left-side')) {
+            if (this.usesSideMediaLayout(room)) {
               return 'sm:grid sm:grid-cols-3';
             }
             return '';
           },
 
           roomBodyClasses(room) {
-            if (room.wrapperClasses.includes('sidestilt') || room.roomClasses.includes('artwork-on-left-side')) {
+            if (this.usesSideMediaLayout(room)) {
               return 'px-3 pt-2 pb-3 sm:col-span-2 sm:px-4 sm:py-4';
             }
             return room.size >= 66 ? 'px-4 pt-3 pb-4' : 'px-3 pt-2 pb-3';
           },
 
           roomImageClasses(room) {
-            if (room.roomClasses.includes('aspect-9x16')) return 'w-full aspect-[9/16] object-cover';
-            if (room.roomClasses.includes('aspect-1x1')) return 'w-full aspect-square object-cover';
-            if (room.wrapperClasses.includes('sidestilt') || room.roomClasses.includes('artwork-on-left-side')) {
+            if (this.usesSideMediaLayout(room)) {
               return 'w-full h-full min-h-[180px] object-cover';
+            }
+            if (room.roomClasses.includes('aspect-9x16') && room.size >= 50) {
+              return 'w-full aspect-[9/16] object-cover object-top';
+            }
+            if (room.roomClasses.includes('aspect-1x1') && room.size >= 50) {
+              return 'w-full aspect-square object-cover';
             }
             if (room.size >= 66) return 'w-full aspect-video object-cover';
             return 'w-full aspect-[4/3] object-cover';
