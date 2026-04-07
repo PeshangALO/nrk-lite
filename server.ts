@@ -2,12 +2,13 @@ import { Hono } from "hono";
 import { jwt, sign } from "hono/jwt";
 import { setCookie, deleteCookie } from "hono/cookie";
 import { buildHomepage } from "./homepage.js";
-import { summarise } from "./summary.js";
+import { SUMMARY_LANGUAGES, summarise } from "./summary.js";
 import { z } from "zod";
 
 const SummaryRequestSchema = z.object({
   title: z.string(),
   url: z.string().url(),
+  language: z.enum(SUMMARY_LANGUAGES).default("no"),
 });
 
 const JWT_SECRET = process.env.APP_PASSWORD ?? "changeme";
@@ -73,7 +74,11 @@ api.post("/summary", async (c) => {
   if (!parsed.success) return c.json({ error: "Ugyldig forespørsel" }, 400);
 
   try {
-    const summary = await summarise(parsed.data.title, parsed.data.url);
+    const summary = await summarise(
+      parsed.data.title,
+      parsed.data.url,
+      parsed.data.language
+    );
     return c.json({ summary });
   } catch {
     return c.json({ error: "Kunne ikke generere sammendrag" }, 500);

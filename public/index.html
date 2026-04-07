@@ -78,9 +78,20 @@
             </template>
           </nav>
 
+          <label class="flex items-center gap-2 text-xs font-semibold shrink-0 ml-auto">
+            <span class="hidden sm:inline opacity-80">Sammendrag</span>
+            <select
+              :value="summaryLanguage"
+              @change="setSummaryLanguage($event.target.value)"
+              class="bg-white text-[#0059b3] border border-white/40 rounded px-2 py-1 text-xs font-semibold min-w-[88px] focus:outline-none">
+              <option value="no" class="text-gray-900">Norsk</option>
+              <option value="ar" class="text-gray-900">Arabic</option>
+            </select>
+          </label>
+
           <button
             onclick="fetch('/api/logout',{method:'POST'}).then(()=>{sessionStorage.removeItem('loggedIn');window.dispatchEvent(new CustomEvent('logged-out'))})"
-            class="text-xs opacity-70 hover:opacity-100 transition-opacity shrink-0 ml-auto">
+            class="text-xs opacity-70 hover:opacity-100 transition-opacity shrink-0">
             Logg ut
           </button>
         </div>
@@ -105,7 +116,7 @@
         </div>
       </div>
 
-      <main x-data="homepage()">
+      <main x-data="homepage()" @summary-language-changed.window="refreshOpenSummaries()">
         <div x-show="error" class="max-w-3xl mx-auto px-4 py-6">
           <div class="bg-red-50 border border-red-200 text-red-700 rounded p-4 text-sm">
             Kunne ikke laste forsiden.
@@ -285,6 +296,7 @@
       document.addEventListener('alpine:init', () => {
         Alpine.store('ticker', []);
         Alpine.store('nav', { filter: 'alle' });
+        Alpine.store('summary', { language: sessionStorage.getItem('summaryLanguage') || 'no' });
       });
 
       const FILTER_CATEGORIES = {
@@ -309,7 +321,13 @@
             { key: 'distrikt', label: 'Distrikt' },
           ],
           get active() { return Alpine.store('nav').filter; },
+          get summaryLanguage() { return Alpine.store('summary').language; },
           setFilter(key) { Alpine.store('nav').filter = key; },
+          setSummaryLanguage(language) {
+            Alpine.store('summary').language = language;
+            sessionStorage.setItem('summaryLanguage', language);
+            window.dispatchEvent(new CustomEvent('summary-language-changed'));
+          },
         };
       }
 
@@ -322,7 +340,7 @@
       }
 
       function decorate(a) {
-        return { ...a, open: false, summary: '', loadingSummary: false, summaryError: '' };
+        return { ...a, open: false, summaries: {}, summaryErrors: {}, loadingSummaryLanguage: '', };
       }
 
       function escapeHtml(value) {
@@ -372,22 +390,25 @@
       }
 
       async function fetchSummary(article) {
-        if (article.summary || article.loadingSummary) return;
-        article.loadingSummary = true;
-        article.summaryError = '';
+        const language = Alpine.store('summary').language;
+        if (article.summaries[language] || article.loadingSummaryLanguage === language) return;
+        article.loadingSummaryLanguage = language;
+        article.summaryErrors[language] = '';
         try {
           const res = await fetch('/api/summary', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ title: article.title, url: article.link }),
+            body: JSON.stringify({ title: article.title, url: article.link, language }),
           });
           const json = await res.json();
           if (!res.ok) throw new Error(json.error ?? 'unknown error');
-          article.summary = json.summary;
+          article.summaries[language] = json.summary;
         } catch {
-          article.summaryError = 'Kunne ikke generere sammendrag.';
+          article.summaryErrors[language] = language === 'ar'
+            ? 'تعذر إنشاء الملخص.'
+            : 'Kunne ikke generere sammendrag.';
         } finally {
-          article.loadingSummary = false;
+          if (article.loadingSummaryLanguage === language) article.loadingSummaryLanguage = '';
         }
       }
 
@@ -425,6 +446,7 @@
           clock,
 
           get filter() { return Alpine.store('nav').filter; },
+          get summaryLanguage() { return Alpine.store('summary').language; },
           get filterLabel() {
             const labels = { nyheter: 'Nyheter', sport: 'Sport', kultur: 'Kultur', humor: 'Humor', distrikt: 'Distrikt' };
             return labels[this.filter] ?? '';
@@ -472,15 +494,31 @@
             }
           },
 
+          allSummaryArticles() {
+            return [
+              this.data.hero,
+              ...(this.data.breaking ? [this.data.breaking] : []),
+              ...this.data.featured,
+              ...this.data.floors.flatMap(floor => floor.rooms),
+              ...this.allArticles,
+            ].filter(Boolean);
+          },
+
+          refreshOpenSummaries() {
+            for (const article of this.allSummaryArticles()) {
+              if (article.open) fetchSummary(article);
+            }
+          },
+
           toggle(article) {
             article.open = !article.open;
             if (article.open) fetchSummary(article);
           },
 
           summaryBlock(a) {
-            if (a.loadingSummary) return `<div class="flex items-center gap-1 text-xs text-gray-400"><svg class="animate-spin h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>Henter…</div>`;
-            const err = a.summaryError ? `<p class="text-xs text-red-500">${a.summaryError}</p>` : '';
-            const txt = a.summary ? summaryHtml(a.summary) : '';
+            if (a.loadingSummaryLanguage === this.summaryLanguage) return `<div class="flex items-center gap-1 text-xs text-gray-400"><svg class="animate-spin h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>Henter…</div>`;
+            const err = a.summaryErrors[this.summaryLanguage] ? `<p class="text-xs text-red-500">${a.summaryErrors[this.summaryLanguage]}</p>` : '';
+            const txt = a.summaries[this.summaryLanguage] ? summaryHtml(a.summaries[this.summaryLanguage]) : '';
             const link = `<a href="${a.link}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 text-xs text-[#0059b3] hover:underline font-semibold" onclick="event.stopPropagation()">Les saken →</a>`;
             return err + txt + link;
           },

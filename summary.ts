@@ -2,6 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 const cache = new Map<string, string>();
+export const SUMMARY_LANGUAGES = ["no", "ar"] as const;
+export type SummaryLanguage = (typeof SUMMARY_LANGUAGES)[number];
 const SUMMARY_PROMPT = `
 Du skal gjøre en nyhetsartikkel forståelig på kortest mulig måte.
 
@@ -27,6 +29,13 @@ Regler:
 - Hold svaret under 35 ord når mulig.
 `.trim();
 
+function languageInstruction(language: SummaryLanguage): string {
+  if (language === "ar") {
+    return "Skriv svaret på enkel, tydelig arabisk.";
+  }
+  return "Skriv svaret på norsk.";
+}
+
 async function fetchArticleText(url: string): Promise<string> {
   const res = await fetch(url, {
     headers: { "User-Agent": "Mozilla/5.0 (compatible; NRKLite/1.0)" },
@@ -42,8 +51,13 @@ async function fetchArticleText(url: string): Promise<string> {
   return paragraphs.slice(0, 20).join("\n");
 }
 
-export async function summarise(title: string, url: string): Promise<string> {
-  if (cache.has(url)) return cache.get(url)!;
+export async function summarise(
+  title: string,
+  url: string,
+  language: SummaryLanguage = "no"
+): Promise<string> {
+  const cacheKey = `${language}:${url}`;
+  if (cache.has(cacheKey)) return cache.get(cacheKey)!;
 
   let articleText = "";
   try {
@@ -64,6 +78,8 @@ export async function summarise(title: string, url: string): Promise<string> {
         role: "user",
         content: `${SUMMARY_PROMPT}
 
+${languageInstruction(language)}
+
 ${content}
 
 Svar kun med selve oppsummeringen.`,
@@ -74,6 +90,6 @@ Svar kun med selve oppsummeringen.`,
   const text =
     message.content[0].type === "text" ? message.content[0].text.trim() : "";
 
-  cache.set(url, text);
+  cache.set(cacheKey, text);
   return text;
 }
