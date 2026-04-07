@@ -19,14 +19,14 @@
       }
       .ticker-track:hover { animation-play-state: paused; }
       @keyframes ticker {
-        0%   { transform: translateX(0); }
+        0% { transform: translateX(0); }
         100% { transform: translateX(-50%); }
       }
 
-      .card { cursor: pointer; }
-      .card img { transition: transform 0.3s ease; display: block; }
-      .card:hover img { transform: scale(1.04); }
-      .card:hover .card-title { text-decoration: underline; }
+      .card, .floor-card { cursor: pointer; }
+      .card img, .floor-card img { transition: transform 0.3s ease; display: block; }
+      .card:hover img, .floor-card:hover img { transform: scale(1.03); }
+      .card:hover .card-title, .floor-card:hover .floor-title { text-decoration: underline; }
 
       .nav-btn { opacity: 0.85; transition: opacity 0.15s; }
       .nav-btn:hover { opacity: 1; }
@@ -34,8 +34,6 @@
     </style>
   </head>
   <body class="text-gray-900">
-
-    <!-- ── Login ─────────────────────────────────────────────────── -->
     <div x-data="login()" x-show="!loggedIn" x-cloak
       class="flex items-center justify-center min-h-screen bg-white px-6">
       <div class="w-full max-w-sm">
@@ -56,25 +54,20 @@
       </div>
     </div>
 
-    <!-- ── App ───────────────────────────────────────────────────── -->
     <div x-data="{ loggedIn: !!sessionStorage.getItem('loggedIn') }" x-show="loggedIn" x-cloak
       @logged-in.window="loggedIn = true" @logged-out.window="loggedIn = false">
 
-      <!-- Top service bar -->
       <div class="bg-[#1a2035] text-white text-xs h-8 hidden sm:flex items-center justify-center gap-8 opacity-80 select-none">
         <span>NRK TV</span><span>NRK Radio</span><span>NRK Super</span><span>NRK P3</span><span>Yr</span>
       </div>
 
-      <!-- Main nav -->
       <header class="bg-[#0059b3] text-white sticky top-0 z-20" x-data="nav()">
         <div class="max-w-6xl mx-auto px-4 flex items-stretch justify-between gap-2 h-12">
-          <!-- Logo -->
           <button @click="setFilter('alle')"
             class="font-black text-xl tracking-tight shrink-0 flex items-baseline gap-1 hover:opacity-90 transition-opacity">
             <span>NRK</span><span class="font-light text-base opacity-80">Lite</span>
           </button>
 
-          <!-- Nav filters -->
           <nav class="hidden sm:flex items-stretch gap-1 text-sm font-semibold">
             <template x-for="btn in buttons" :key="btn.key">
               <button
@@ -85,7 +78,6 @@
             </template>
           </nav>
 
-          <!-- Logout -->
           <button
             onclick="fetch('/api/logout',{method:'POST'}).then(()=>{sessionStorage.removeItem('loggedIn');window.dispatchEvent(new CustomEvent('logged-out'))})"
             class="text-xs opacity-70 hover:opacity-100 transition-opacity shrink-0 ml-auto">
@@ -94,7 +86,6 @@
         </div>
       </header>
 
-      <!-- Ticker bar -->
       <div x-data="{ ready: false }" @homepage-ready.window="ready = true" x-show="ready" x-cloak
         class="bg-white border-b border-gray-200 h-10 flex items-stretch overflow-hidden">
         <div class="bg-[#0059b3] text-white text-[10px] font-black uppercase tracking-widest px-3 flex items-center shrink-0 select-none gap-1">
@@ -114,10 +105,7 @@
         </div>
       </div>
 
-      <!-- Page body -->
       <main x-data="homepage()">
-
-        <!-- Error -->
         <div x-show="error" class="max-w-3xl mx-auto px-4 py-6">
           <div class="bg-red-50 border border-red-200 text-red-700 rounded p-4 text-sm">
             Kunne ikke laste forsiden.
@@ -125,128 +113,149 @@
           </div>
         </div>
 
-        <!-- Skeleton -->
         <div x-show="loading" class="max-w-3xl mx-auto px-4 py-6 animate-pulse space-y-4">
           <div class="h-72 bg-gray-200 rounded"></div>
-          <div class="grid grid-cols-2 gap-3">
-            <div class="h-48 bg-gray-200 rounded"></div>
-            <div class="h-48 bg-gray-200 rounded"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="h-40 bg-gray-200 rounded"></div>
+            <div class="h-56 bg-gray-200 rounded sm:col-span-2"></div>
+          </div>
+          <div class="h-24 bg-gray-200 rounded"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+            <div class="h-64 bg-gray-200 rounded sm:col-span-8"></div>
+            <div class="h-64 bg-gray-200 rounded sm:col-span-4"></div>
           </div>
           <div class="grid grid-cols-3 gap-3">
             <template x-for="i in 6"><div class="h-36 bg-gray-200 rounded"></div></template>
           </div>
         </div>
 
-        <!-- ── Default view (alle) ── -->
         <div x-show="!loading && !error && filter === 'alle'">
-
-          <!-- Hero -->
           <section class="max-w-3xl mx-auto px-4 pt-6 pb-2">
             <article class="card bg-white" @click="toggle(data.hero)">
               <div class="overflow-hidden">
-                <img :src="data.hero.imageUrl" :alt="data.hero.title"
-                  class="w-full aspect-video object-cover" loading="eager" />
+                <img :src="data.hero.imageUrl" :alt="data.hero.title" class="w-full aspect-video object-cover" loading="eager" />
               </div>
-              <div class="px-5 pt-4 pb-5">
-                <span x-show="data.hero.category" x-text="data.hero.category"
-                  class="text-[10px] font-black uppercase tracking-widest text-[#0059b3] block mb-2"></span>
+              <div class="px-5 pt-4 pb-5 text-center">
                 <h2 class="card-title text-3xl sm:text-4xl font-black leading-tight" x-text="data.hero.title"></h2>
                 <p class="text-xs text-gray-400 mt-2" x-text="fmt(data.hero.pubDate)"></p>
                 <template x-if="data.hero.open">
-                  <div class="mt-3 pt-3 border-t border-gray-100" @click.stop>
-                    <div x-show="data.hero.loadingSummary" class="flex items-center gap-2 text-sm text-gray-400">
-                      <svg class="animate-spin h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                      </svg>
-                      Henter sammendrag…
-                    </div>
-                    <p x-show="data.hero.summaryError" x-text="data.hero.summaryError" class="text-sm text-red-500"></p>
-                    <p x-show="data.hero.summary" x-text="data.hero.summary" class="text-sm text-gray-700 leading-relaxed"></p>
-                    <a :href="data.hero.link" target="_blank" rel="noopener noreferrer"
-                      class="inline-block mt-2 text-sm text-[#0059b3] hover:underline font-semibold">Les saken →</a>
-                  </div>
+                  <div class="mt-3 pt-3 border-t border-gray-100" @click.stop x-html="summaryBlock(data.hero)"></div>
                 </template>
               </div>
             </article>
           </section>
 
-          <!-- Featured 2-col -->
-          <section class="max-w-3xl mx-auto px-4 pb-6">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <template x-for="a in data.featured" :key="a.link">
-                <article class="card bg-white" @click="toggle(a)">
+          <section x-show="data.featured.length > 0" class="max-w-3xl mx-auto px-4 pb-4">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <template x-if="data.featured[0]">
+                <article class="card bg-white sm:col-span-1" @click="toggle(data.featured[0])">
                   <div class="overflow-hidden">
-                    <img :src="a.imageUrl" :alt="a.title" class="w-full aspect-video object-cover" loading="lazy" />
+                    <img :src="data.featured[0].imageUrl" :alt="data.featured[0].title" class="w-full aspect-video object-cover" loading="lazy" />
                   </div>
                   <div class="px-3 pt-2 pb-3">
-                    <span x-show="a.category" x-text="a.category"
-                      class="text-[10px] font-black uppercase tracking-widest text-[#0059b3] block mb-1"></span>
-                    <h2 class="card-title text-base font-black leading-snug" x-text="a.title"></h2>
-                    <p class="text-xs text-gray-400 mt-1" x-text="fmt(a.pubDate)"></p>
-                    <template x-if="a.open"><div class="mt-2 pt-2 border-t border-gray-100" @click.stop x-html="summaryBlock(a)"></div></template>
+                    <div x-show="data.featured[0].kicker" class="text-xs font-black uppercase tracking-widest text-[#0059b3] mb-1" x-text="data.featured[0].kicker"></div>
+                    <h2 class="card-title text-base font-black leading-snug" x-text="data.featured[0].title"></h2>
+                    <p class="text-xs text-gray-400 mt-1" x-text="fmt(data.featured[0].pubDate)"></p>
+                    <template x-if="data.featured[0].open"><div class="mt-2 pt-2 border-t border-gray-100" @click.stop x-html="summaryBlock(data.featured[0])"></div></template>
+                  </div>
+                </article>
+              </template>
+              <template x-if="data.featured[1]">
+                <article class="card bg-white sm:col-span-2" @click="toggle(data.featured[1])">
+                  <div class="overflow-hidden">
+                    <img :src="data.featured[1].imageUrl" :alt="data.featured[1].title" class="w-full aspect-video object-cover" loading="lazy" />
+                  </div>
+                  <div class="px-4 pt-3 pb-4">
+                    <div x-show="data.featured[1].kicker" class="text-xs font-black uppercase tracking-widest text-[#0059b3] mb-1" x-text="data.featured[1].kicker"></div>
+                    <h2 class="card-title text-2xl sm:text-3xl font-black leading-tight" x-text="data.featured[1].title"></h2>
+                    <p class="text-xs text-gray-400 mt-2" x-text="fmt(data.featured[1].pubDate)"></p>
+                    <template x-if="data.featured[1].open"><div class="mt-2 pt-2 border-t border-gray-100" @click.stop x-html="summaryBlock(data.featured[1])"></div></template>
                   </div>
                 </article>
               </template>
             </div>
           </section>
 
-          <!-- Grid -->
-          <section class="py-4">
-            <div class="max-w-6xl mx-auto px-4">
-              <h2 class="text-xs font-black uppercase tracking-widest text-gray-400 mb-4">Mer fra NRK</h2>
-              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                <template x-for="a in data.grid" :key="a.link">
-                  <article class="card bg-white" @click="toggle(a)">
-                    <div class="overflow-hidden">
-                      <img :src="a.imageUrl" :alt="a.title" class="w-full aspect-video object-cover" loading="lazy" />
-                    </div>
-                    <div class="px-3 pt-2 pb-3">
-                      <span x-show="a.category" x-text="a.category"
-                        class="text-[10px] font-black uppercase tracking-widest text-[#0059b3] block mb-0.5"></span>
-                      <h3 class="card-title text-sm font-bold leading-snug" x-text="a.title"></h3>
-                      <p class="text-xs text-gray-400 mt-1" x-text="fmt(a.pubDate)"></p>
-                      <template x-if="a.open"><div class="mt-2 pt-2 border-t border-gray-100" @click.stop x-html="summaryBlock(a)"></div></template>
-                    </div>
-                  </article>
+          <section x-show="data.breaking" class="max-w-3xl mx-auto px-4 pb-6">
+            <article class="card bg-white border-t-4 border-red-400" @click="toggle(data.breaking)">
+              <div class="px-4 py-4">
+                <div class="text-[10px] font-black uppercase tracking-widest text-red-500 mb-2" x-text="data.breaking?.label || 'Siste'"></div>
+                <div x-show="data.breaking?.kicker" class="text-xs font-black uppercase tracking-widest text-[#0059b3] mb-1" x-text="data.breaking?.kicker"></div>
+                <h2 class="card-title text-2xl sm:text-3xl font-black leading-tight" x-text="data.breaking && data.breaking.title"></h2>
+                <p class="text-xs text-gray-400 mt-2" x-text="data.breaking && fmt(data.breaking.pubDate)"></p>
+                <template x-if="data.breaking && data.breaking.open">
+                  <div class="mt-3 pt-3 border-t border-gray-100" @click.stop x-html="summaryBlock(data.breaking)"></div>
                 </template>
               </div>
-            </div>
+            </article>
           </section>
 
-          <!-- Stream -->
-          <section x-show="stream.length > 0" class="pb-16">
-            <div class="max-w-6xl mx-auto px-4">
-              <h2 class="text-xs font-black uppercase tracking-widest text-gray-400 mb-4">Flere saker</h2>
-              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                <template x-for="a in stream" :key="a.link">
-                  <article class="card bg-white" @click="toggle(a)">
-                    <div class="overflow-hidden">
-                      <img :src="a.imageUrl" :alt="a.title" class="w-full aspect-video object-cover" loading="lazy" />
+          <section x-show="data.floors.length > 0" class="pb-16">
+            <div class="max-w-3xl mx-auto px-4 space-y-4">
+              <template x-for="floor in data.floors" :key="floor.id">
+                <section>
+                  <template x-if="floor.kind === 'district'">
+                    <div class="bg-[#dfe9f8] py-4">
+                      <h2 class="text-xs font-black uppercase tracking-widest text-[#0059b3] px-4 mb-3" x-text="floor.title"></h2>
+                      <div class="overflow-x-auto">
+                        <div class="flex gap-3 px-4 min-w-max">
+                          <template x-for="room in floor.rooms" :key="room.link">
+                            <article class="floor-card bg-white w-64 shrink-0" @click="toggle(room)">
+                              <div class="overflow-hidden">
+                                <img :src="room.imageUrl" :alt="room.title" class="w-full aspect-video object-cover" loading="lazy" />
+                              </div>
+                              <div class="px-3 pt-2 pb-3">
+                                <span x-show="room.category" x-text="room.category"
+                                  class="text-[10px] font-black uppercase tracking-widest text-[#0059b3] block mb-1"></span>
+                                <h3 class="floor-title text-sm font-black leading-snug" x-text="room.title"></h3>
+                                <p class="text-xs text-gray-400 mt-1" x-text="fmt(room.pubDate)"></p>
+                                <template x-if="room.open"><div class="mt-2 pt-2 border-t border-gray-100" @click.stop x-html="summaryBlock(room)"></div></template>
+                              </div>
+                            </article>
+                          </template>
+                        </div>
+                      </div>
                     </div>
-                    <div class="px-3 pt-2 pb-3">
-                      <span x-show="a.category" x-text="a.category"
-                        class="text-[10px] font-black uppercase tracking-widest text-[#0059b3] block mb-0.5"></span>
-                      <h3 class="card-title text-sm font-bold leading-snug" x-text="a.title"></h3>
-                      <p class="text-xs text-gray-400 mt-1" x-text="fmt(a.pubDate)"></p>
-                      <template x-if="a.open"><div class="mt-2 pt-2 border-t border-gray-100" @click.stop x-html="summaryBlock(a)"></div></template>
+                  </template>
+
+                  <template x-if="floor.kind === 'rooms'">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                      <template x-for="room in floor.rooms" :key="room.link">
+                        <article :class="roomCardClasses(room)" @click="toggle(room)">
+                          <template x-if="room.imageUrl && !isTextOnlyRoom(room)">
+                            <div :class="roomMediaWrapClasses(room)">
+                              <div class="overflow-hidden">
+                                <img :src="room.imageUrl" :alt="room.title" :class="roomImageClasses(room)" loading="lazy" />
+                              </div>
+                              <div :class="roomBodyClasses(room)">
+                                <div x-show="room.label" class="text-[10px] font-black uppercase tracking-widest text-red-500 mb-1" x-text="room.label"></div>
+                                <div x-show="room.kicker" class="text-xs font-black uppercase tracking-widest text-[#0059b3] mb-1" x-text="room.kicker"></div>
+                                <h3 :class="roomTitleClasses(room)" x-text="room.title"></h3>
+                                <p class="text-xs text-gray-400 mt-1" x-text="fmt(room.pubDate)"></p>
+                                <template x-if="room.open"><div class="mt-2 pt-2 border-t border-gray-100" @click.stop x-html="summaryBlock(room)"></div></template>
+                              </div>
+                            </div>
+                          </template>
+
+                          <template x-if="isTextOnlyRoom(room)">
+                            <div class="px-4 py-4">
+                              <div x-show="room.label" class="text-[10px] font-black uppercase tracking-widest text-red-500 mb-1" x-text="room.label"></div>
+                              <div x-show="room.kicker" class="text-xs font-black uppercase tracking-widest text-[#0059b3] mb-1" x-text="room.kicker"></div>
+                              <h3 :class="roomTitleClasses(room)" x-text="room.title"></h3>
+                              <p class="text-xs text-gray-400 mt-1" x-text="fmt(room.pubDate)"></p>
+                              <template x-if="room.open"><div class="mt-2 pt-2 border-t border-gray-100" @click.stop x-html="summaryBlock(room)"></div></template>
+                            </div>
+                          </template>
+                        </article>
+                      </template>
                     </div>
-                  </article>
-                </template>
-              </div>
-              <div id="sentinel" class="h-8 mt-4"></div>
-              <div x-show="loadingMore" class="py-4 flex justify-center">
-                <svg class="animate-spin h-5 w-5 text-gray-300" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
-                </svg>
-              </div>
+                  </template>
+                </section>
+              </template>
             </div>
           </section>
-
         </div>
 
-        <!-- ── Filtered view ── -->
         <div x-show="!loading && !error && filter !== 'alle'" class="pb-16">
           <div class="max-w-6xl mx-auto px-4 pt-6">
             <h2 class="text-xs font-black uppercase tracking-widest text-gray-400 mb-4" x-text="filterLabel"></h2>
@@ -269,25 +278,21 @@
             </div>
           </div>
         </div>
-
       </main>
     </div>
 
     <script>
       document.addEventListener('alpine:init', () => {
         Alpine.store('ticker', []);
-
-        // Nav state — shared so header buttons can update main content
         Alpine.store('nav', { filter: 'alle' });
       });
 
-      // Category groups for each nav button (matching NRK's nav structure)
       const FILTER_CATEGORIES = {
-        alle:     null,
-        nyheter:  ['Nyheter', 'Innenriks', 'Urix', 'NRK Sápmi', 'Viten', 'Dokumentar'],
-        sport:    ['Sport'],
-        kultur:   ['Kultur', 'Filmpolitiet', 'Musikkanmeldelser', 'Mat', 'Livsstil'],
-        humor:    ['Ytring'],
+        alle: null,
+        nyheter: ['Nyheter', 'Innenriks', 'Urix', 'NRK Sápmi', 'Viten', 'Dokumentar'],
+        sport: ['Sport'],
+        kultur: ['Kultur', 'Filmpolitiet', 'Musikkanmeldelser', 'Mat', 'Livsstil'],
+        humor: ['Ytring'],
         distrikt: ['Buskerud', 'Innlandet', 'Møre og Romsdal', 'Nordland', 'Rogaland',
                    'Stor-Oslo', 'Sørlandet', 'Troms og Finnmark', 'Trøndelag',
                    'Vestfold og Telemark', 'Vestland', 'Østfold'],
@@ -296,11 +301,11 @@
       function nav() {
         return {
           buttons: [
-            { key: 'alle',     label: 'Alle' },
-            { key: 'nyheter',  label: 'Nyheter' },
-            { key: 'sport',    label: 'Sport' },
-            { key: 'kultur',   label: 'Kultur' },
-            { key: 'humor',    label: 'Humor' },
+            { key: 'alle', label: 'Alle' },
+            { key: 'nyheter', label: 'Nyheter' },
+            { key: 'sport', label: 'Sport' },
+            { key: 'kultur', label: 'Kultur' },
+            { key: 'humor', label: 'Humor' },
             { key: 'distrikt', label: 'Distrikt' },
           ],
           get active() { return Alpine.store('nav').filter; },
@@ -311,11 +316,59 @@
       function fmt(d) {
         return new Date(d).toLocaleString('no-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
       }
+
       function clock(d) {
         return new Date(d).toLocaleTimeString('no-NO', { hour: '2-digit', minute: '2-digit' });
       }
+
       function decorate(a) {
         return { ...a, open: false, summary: '', loadingSummary: false, summaryError: '' };
+      }
+
+      function escapeHtml(value) {
+        return value
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
+
+      function formatSummaryInline(value) {
+        return escapeHtml(value).replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-gray-900">$1</strong>');
+      }
+
+      function summaryHtml(value) {
+        const blocks = value
+          .trim()
+          .split(/\n{2,}/)
+          .map(block => {
+            const lines = block.split('\n').map(line => line.trim()).filter(Boolean);
+            if (lines.length === 0) return '';
+
+            if (lines.every(line => line.startsWith('- '))) {
+              const items = lines
+                .map(line => `<li>${formatSummaryInline(line.slice(2))}</li>`)
+                .join('');
+              return `<ul class="list-disc pl-4 space-y-1">${items}</ul>`;
+            }
+
+            if (lines.every(line => /^\d+\.\s/.test(line))) {
+              const items = lines
+                .map(line => `<li>${formatSummaryInline(line.replace(/^\d+\.\s/, ''))}</li>`)
+                .join('');
+              return `<ol class="list-decimal pl-4 space-y-1">${items}</ol>`;
+            }
+
+            const paragraphs = lines
+              .map(line => `<p>${formatSummaryInline(line)}</p>`)
+              .join('');
+            return `<div class="space-y-1">${paragraphs}</div>`;
+          })
+          .filter(Boolean)
+          .join('<div class="h-2"></div>');
+
+        return `<div class="text-xs text-gray-700 leading-relaxed">${blocks}</div>`;
       }
 
       async function fetchSummary(article) {
@@ -323,19 +376,15 @@
         article.loadingSummary = true;
         article.summaryError = '';
         try {
-          console.log('[NRK Lite] Fetching summary for:', article.link);
           const res = await fetch('/api/summary', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ title: article.title, url: article.link }),
           });
-          console.log('[NRK Lite] Summary response status:', res.status);
           const json = await res.json();
-          console.log('[NRK Lite] Summary response body:', json);
           if (!res.ok) throw new Error(json.error ?? 'unknown error');
           article.summary = json.summary;
-        } catch (e) {
-          console.error('[NRK Lite] Summary error:', e);
+        } catch {
           article.summaryError = 'Kunne ikke generere sammendrag.';
         } finally {
           article.loadingSummary = false;
@@ -368,14 +417,10 @@
 
       function homepage() {
         return {
-          data: null,
-          allArticles: [],  // full flat pool for filtering
-          stream: [],
-          streamPool: [],
-          PAGE: 12,
+          data: { hero: { title: '', imageUrl: '', pubDate: '' }, featured: [], breaking: null, floors: [] },
+          allArticles: [],
           loading: true,
           error: false,
-          loadingMore: false,
           fmt,
           clock,
 
@@ -391,23 +436,30 @@
           },
 
           async init() {
-            this.loading = true; this.error = false;
+            this.loading = true;
+            this.error = false;
             try {
               const res = await fetch('/api/homepage');
               if (!res.ok) throw new Error();
               const d = await res.json();
 
               this.data = {
-                hero:     decorate(d.hero),
+                hero: decorate(d.hero),
                 featured: d.featured.map(decorate),
-                grid:     d.grid.map(decorate),
+                breaking: d.breaking ? decorate(d.breaking) : null,
+                floors: d.floors.map(floor => ({
+                  ...floor,
+                  rooms: floor.rooms.map(decorate),
+                })),
               };
-              this.streamPool = d.stream.map(decorate);
-              this.stream = this.streamPool.slice(0, this.PAGE);
 
-              // Flat pool: all unique articles for filter views
               const seen = new Set();
-              this.allArticles = [d.hero, ...d.featured, ...d.grid, ...d.stream]
+              this.allArticles = [
+                d.hero,
+                ...(d.breaking ? [d.breaking] : []),
+                ...d.featured,
+                ...d.floors.flatMap(floor => floor.rooms),
+              ]
                 .filter(a => { if (seen.has(a.link)) return false; seen.add(a.link); return true; })
                 .map(decorate);
 
@@ -418,45 +470,67 @@
             } finally {
               this.loading = false;
             }
-            this.$nextTick(() => this.setupObserver());
-          },
-
-          setupObserver() {
-            const el = document.getElementById('sentinel');
-            if (!el) return;
-            new IntersectionObserver(entries => {
-              if (entries[0].isIntersecting) this.more();
-            }, { rootMargin: '400px' }).observe(el);
-          },
-
-          more() {
-            if (this.loadingMore || this.stream.length >= this.streamPool.length) return;
-            this.loadingMore = true;
-            this.stream.push(...this.streamPool.slice(this.stream.length, this.stream.length + this.PAGE));
-            this.loadingMore = false;
           },
 
           toggle(article) {
             article.open = !article.open;
-            if (article.open) {
-              console.group('[NRK Lite] Article opened');
-              console.log('title:', article.title);
-              console.log('url:', article.link);
-              console.log('category:', article.category);
-              console.log('pubDate:', article.pubDate);
-              console.log('imageUrl:', article.imageUrl);
-              console.groupEnd();
-              fetchSummary(article);
-            }
+            if (article.open) fetchSummary(article);
           },
 
-          // Returns inner HTML for the summary block (avoids repeating template)
           summaryBlock(a) {
             if (a.loadingSummary) return `<div class="flex items-center gap-1 text-xs text-gray-400"><svg class="animate-spin h-3 w-3 shrink-0" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/></svg>Henter…</div>`;
             const err = a.summaryError ? `<p class="text-xs text-red-500">${a.summaryError}</p>` : '';
-            const txt = a.summary ? `<p class="text-xs text-gray-700 leading-relaxed">${a.summary}</p>` : '';
+            const txt = a.summary ? summaryHtml(a.summary) : '';
             const link = `<a href="${a.link}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 text-xs text-[#0059b3] hover:underline font-semibold" onclick="event.stopPropagation()">Les saken →</a>`;
             return err + txt + link;
+          },
+
+          isTextOnlyRoom(room) {
+            return !room.imageUrl || room.wrapperClasses.includes('sistestripe');
+          },
+
+          roomCardClasses(room) {
+            const spans = {
+              25: 'sm:col-span-3',
+              33: 'sm:col-span-4',
+              50: 'sm:col-span-6',
+              66: 'sm:col-span-8',
+              75: 'sm:col-span-9',
+              100: 'sm:col-span-12',
+            };
+            const accent = room.label || room.wrapperClasses.includes('breaking') ? 'border-t-4 border-red-400' : '';
+            return `floor-card bg-white col-span-1 ${spans[room.size] ?? 'sm:col-span-12'} ${accent}`;
+          },
+
+          roomMediaWrapClasses(room) {
+            if (room.wrapperClasses.includes('sidestilt') || room.roomClasses.includes('artwork-on-left-side')) {
+              return 'sm:grid sm:grid-cols-3';
+            }
+            return '';
+          },
+
+          roomBodyClasses(room) {
+            if (room.wrapperClasses.includes('sidestilt') || room.roomClasses.includes('artwork-on-left-side')) {
+              return 'px-3 pt-2 pb-3 sm:col-span-2 sm:px-4 sm:py-4';
+            }
+            return room.size >= 66 ? 'px-4 pt-3 pb-4' : 'px-3 pt-2 pb-3';
+          },
+
+          roomImageClasses(room) {
+            if (room.roomClasses.includes('aspect-9x16')) return 'w-full aspect-[9/16] object-cover';
+            if (room.roomClasses.includes('aspect-1x1')) return 'w-full aspect-square object-cover';
+            if (room.wrapperClasses.includes('sidestilt') || room.roomClasses.includes('artwork-on-left-side')) {
+              return 'w-full h-full min-h-[180px] object-cover';
+            }
+            if (room.size >= 66) return 'w-full aspect-video object-cover';
+            return 'w-full aspect-[4/3] object-cover';
+          },
+
+          roomTitleClasses(room) {
+            if (room.size === 100) return 'floor-title text-3xl sm:text-4xl font-black leading-tight';
+            if (room.size === 75 || room.size === 66) return 'floor-title text-2xl sm:text-3xl font-black leading-tight';
+            if (room.size === 50) return 'floor-title text-xl sm:text-2xl font-black leading-snug';
+            return 'floor-title text-base sm:text-lg font-black leading-snug';
           },
         };
       }
