@@ -1,9 +1,8 @@
 import { Hono } from "hono";
-import { serveStatic } from "hono/bun";
 import { jwt, sign } from "hono/jwt";
 import { setCookie, deleteCookie } from "hono/cookie";
-import { buildHomepage } from "./homepage";
-import { summarise } from "./summary";
+import { buildHomepage } from "./homepage.js";
+import { summarise } from "./summary.js";
 import { z } from "zod";
 
 const SummaryRequestSchema = z.object({
@@ -16,8 +15,18 @@ const COOKIE_NAME = "session";
 
 const app = new Hono();
 
-// Serve static files from public/
-app.use("/*", serveStatic({ root: "./public" }));
+// Bun serves static files locally; Vercel serves /public automatically.
+if (typeof Bun !== "undefined" && !process.env.VERCEL) {
+  const { serveStatic } = await import("hono/bun");
+  app.use("/*", serveStatic({ root: "./public" }));
+
+  Bun.serve({
+    port: 3001,
+    fetch: app.fetch,
+  });
+}
+
+app.get("/", (c) => c.redirect("/index.html"));
 
 // Health check
 app.get("/api/health", (c) => c.json({ status: "ok" }));
@@ -73,7 +82,4 @@ api.post("/summary", async (c) => {
 
 app.route("/api", api);
 
-export default {
-  port: 3001,
-  fetch: app.fetch,
-};
+export default app;

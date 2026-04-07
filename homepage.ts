@@ -1,5 +1,5 @@
-import { fetchFeed, FEEDS } from "./feed";
-import type { Article } from "./feed";
+import { fetchFeed, FEEDS } from "./feed.js";
+import type { Article } from "./feed.js";
 
 export interface HomepageRoom extends Article {
   size: 25 | 33 | 50 | 66 | 75 | 100;
