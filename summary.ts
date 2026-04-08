@@ -2,55 +2,35 @@ import Anthropic from "@anthropic-ai/sdk";
 
 const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 const cache = new Map<string, string>();
-const SUMMARY_CACHE_VERSION = "v2";
+const SUMMARY_CACHE_VERSION = "v3";
 export const SUMMARY_LANGUAGES = ["no", "ar"] as const;
 export type SummaryLanguage = (typeof SUMMARY_LANGUAGES)[number];
 const SUMMARY_PROMPT = `
-Du skal gjøre en nyhetsartikkel rask å forstå uten å miste viktig informasjon.
+Du skal skrive en kort, men informasjonsrik oppsummering av en nyhetsartikkel.
 
-Mål:
-- Gi brukeren kjernen i saken så kort som mulig, men ikke så kort at viktig mening forsvinner.
-- Ta med det som trengs for å forstå hva som har skjedd, hvem det gjelder, hvorfor saken betyr noe nå, hva som fortsatt er uklart, og hva som er neste steg hvis det er sentralt.
-- Ta med viktig bakgrunn når den faktisk trengs for å forstå saken.
-- Ta med reaksjon, avvisning, ansvar eller svar fra den andre parten når det er en vesentlig del av saken.
-- Hvis saken bygger på tidligere hendelser, konflikt, vedtak, etterforskning eller langvarig debatt, ta med den viktigste historiske konteksten kort og tydelig.
-
-Velg det korteste formatet som fungerer:
-- 1 til 2 korte setninger bare hvis saken er enkel.
-- 2 til 5 korte punkt hvis saken trenger mer kontekst.
-- En kort tidslinje med 2 til 4 linjer bare hvis saken best forstås som rekkefølge.
+Inkluder når det finnes dekning i teksten:
+- hva saken handler om
+- hvorfor tiltaket, testen eller saken gjennomføres
+- argumenter for og imot
+- hva sentrale berørte mener, for eksempel lærere og elever når det er relevant
+- eventuell konflikt, uenighet eller hovedproblemstilling
 
 Regler:
-- Bruk enkel, konkret norsk.
-- Behold navn, tall og detaljer når de er viktige for å forstå saken.
-- Kutt bare detaljer som ikke endrer meningen.
-- Ikke gjenta tittelord uten grunn.
+- Skriv som ett kort avsnitt på 5 til 8 setninger.
+- Bruk enkel, konkret journalistisk stil.
+- Bygg bare på det som faktisk står i tittelen og artikkelteksten.
+- Ikke bruk overskrift, punktliste, etiketter eller innledning.
 - Ikke skriv analyse, spekulasjon eller fyllord.
-- Ikke skriv innledning, overskrift eller avslutning.
-- Hvis innholdet er tynt eller uklart, skriv bare det som er sikkert ut fra teksten.
-- Skill tydelig mellom hva som skjer nå og nødvendig bakgrunn.
-- Prioriter forståelse over ekstrem korthet.
-- Sikt som regel på 60 til 120 ord.
-- Avslutt alltid med hele setninger. Kutt heller bakgrunn enn å avslutte midt i en setning.
+- Hvis noen av punktene over ikke omtales i teksten, hopp over dem i stedet for å gjette.
+- Behold navn, tall og detaljer når de er viktige for å forstå saken.
+- Avslutt alltid med hele setninger.
 `.trim();
 
 function languageInstruction(language: SummaryLanguage): string {
   if (language === "ar") {
-    return `Skriv svaret på enkel, tydelig arabisk.
-
-Bruk dette faste formatet:
-**الآن:** det viktigste som har skjedd.
-**لماذا مهم:** hvorfor saken betyr noe nå.
-**الرد أو المسؤولية:** bare hvis reaksjon, ansvar eller avvisning er sentralt.
-**الخلفية:** bare hvis bakgrunn er nødvendig for å forstå saken.`;
+    return `Skriv svaret på enkel, tydelig arabisk som ett kort avsnitt på 5 til 8 setninger. Ikke bruk overskrifter eller punktliste.`;
   }
-  return `Skriv svaret på norsk.
-
-Bruk dette faste formatet:
-**Nå:** det viktigste som har skjedd.
-**Viktig:** hvorfor saken betyr noe nå.
-**Reaksjon/ansvar:** bare hvis reaksjon, ansvar eller avvisning er sentralt.
-**Bakgrunn:** bare hvis bakgrunn er nødvendig for å forstå saken.`;
+  return `Skriv svaret på norsk som ett kort avsnitt på 5 til 8 setninger. Ikke bruk overskrifter eller punktliste.`;
 }
 
 async function fetchArticleText(url: string): Promise<string> {
@@ -90,7 +70,7 @@ ${languageInstruction(language)}
 
 ${content}
 
-Svar kun med selve oppsummeringen i dette formatet. Ikke bruk andre overskrifter.${extraInstruction}`,
+Svar kun med selve oppsummeringen.${extraInstruction}`,
       },
     ],
   });
