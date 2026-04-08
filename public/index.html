@@ -141,6 +141,43 @@
         </div>
 
         <div x-show="!loading && !error && filter === 'alle'">
+          <section x-show="data.topPackage" class="max-w-3xl mx-auto px-4 pt-6 pb-4">
+            <div class="bg-[#0d1826] text-white overflow-hidden">
+              <template x-if="data.topPackage?.rooms?.[0]">
+                <article class="card" @click="toggle(data.topPackage.rooms[0])">
+                  <div class="overflow-hidden">
+                    <img :src="data.topPackage.rooms[0].imageUrl" :alt="data.topPackage.rooms[0].title" class="w-full aspect-[16/9] object-cover" loading="eager" />
+                  </div>
+                  <div class="px-4 pt-3 pb-4 border-l-4 border-[#ff6f59]">
+                    <div x-show="data.topPackage.rooms[0].label" class="text-[10px] font-black uppercase tracking-widest text-red-300 mb-1" x-text="data.topPackage.rooms[0].label"></div>
+                    <div x-show="data.topPackage.rooms[0].kicker" class="text-sm font-bold text-white/80 mb-2" x-text="data.topPackage.rooms[0].kicker"></div>
+                    <h2 class="card-title text-4xl sm:text-5xl font-black leading-[0.95] text-[#ff6f59]" x-text="data.topPackage.rooms[0].title"></h2>
+                    <p class="text-xs text-white/55 mt-2" x-text="fmt(data.topPackage.rooms[0].pubDate)"></p>
+                    <template x-if="data.topPackage.rooms[0].open">
+                      <div class="mt-3 pt-3 border-t border-white/10" @click.stop x-html="summaryBlock(data.topPackage.rooms[0])"></div>
+                    </template>
+                  </div>
+                </article>
+              </template>
+
+              <div x-show="data.topPackage && data.topPackage.rooms.length > 1" class="grid grid-cols-1 sm:grid-cols-3">
+                <template x-for="room in data.topPackage ? data.topPackage.rooms.slice(1, 4) : []" :key="room.link">
+                  <article class="card border-t border-white/10 sm:border-t-0 sm:border-l border-white/10" @click="toggle(room)">
+                    <div class="overflow-hidden">
+                      <img :src="room.imageUrl" :alt="room.title" class="w-full aspect-[4/3] object-cover" loading="lazy" />
+                    </div>
+                    <div class="px-3 pt-2 pb-3">
+                      <div x-show="room.kicker" class="text-[11px] font-bold text-white/75 mb-1" x-text="room.kicker"></div>
+                      <h3 class="floor-title text-xl font-black leading-tight text-white" x-text="room.title"></h3>
+                      <p class="text-xs text-white/45 mt-1" x-text="fmt(room.pubDate)"></p>
+                      <template x-if="room.open"><div class="mt-2 pt-2 border-t border-white/10" @click.stop x-html="summaryBlock(room)"></div></template>
+                    </div>
+                  </article>
+                </template>
+              </div>
+            </div>
+          </section>
+
           <section class="max-w-3xl mx-auto px-4 pt-6 pb-2">
             <article class="card bg-white" @click="toggle(data.hero)">
               <div class="overflow-hidden">
@@ -447,7 +484,7 @@
 
       function homepage() {
         return {
-          data: { hero: { title: '', imageUrl: '', pubDate: '' }, featured: [], breaking: null, floors: [] },
+          data: { topPackage: null, hero: { title: '', imageUrl: '', pubDate: '' }, featured: [], breaking: null, floors: [] },
           allArticles: [],
           loading: true,
           error: false,
@@ -475,6 +512,10 @@
               const d = await res.json();
 
               this.data = {
+                topPackage: d.topPackage ? {
+                  ...d.topPackage,
+                  rooms: d.topPackage.rooms.map(decorate),
+                } : null,
                 hero: decorate(d.hero),
                 featured: d.featured.map(decorate),
                 breaking: d.breaking ? decorate(d.breaking) : null,
@@ -486,6 +527,7 @@
 
               const seen = new Set();
               this.allArticles = [
+                ...(d.topPackage ? d.topPackage.rooms : []),
                 d.hero,
                 ...(d.breaking ? [d.breaking] : []),
                 ...d.featured,
@@ -505,6 +547,7 @@
 
           allSummaryArticles() {
             return [
+              ...(this.data.topPackage ? this.data.topPackage.rooms : []),
               this.data.hero,
               ...(this.data.breaking ? [this.data.breaking] : []),
               ...this.data.featured,

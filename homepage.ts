@@ -20,6 +20,7 @@ export interface HomepageFloor {
 
 export interface HomepageViewModel {
   newsflash: Article[];
+  topPackage?: HomepageFloor;
   hero: HomepageRoom;
   featured: HomepageRoom[];
   breaking?: HomepageRoom;
@@ -28,10 +29,10 @@ export interface HomepageViewModel {
 
 type PartialArticle = Pick<Article, "title" | "link"> & Partial<Omit<Article, "title" | "link">>;
 
-const FRONTPAGE_START_MARKER = 'data-ec-list="nrkno_forside_floor_2"';
+const FRONTPAGE_START_REGEX = /data-ec-list="nrkno_forside_floor_\d+"/;
 const FLOOR_REGEX = /(<section class="([^"]*kur-floor[^"]*)"[\s\S]*?data-ec-list="([^"]+)"[\s\S]*?<\/section>)/g;
 const ROOM_BLOCK_REGEX =
-  /(<div\s+data-testid="kur-room-id-[^"]+"\s+class="([^"]*kur-room-wrapper[^"]*)"[\s\S]*?<div\s+class="([^"]*kur-room[^"]*)"[\s\S]*?data-ec-id="pp:article:[^"]+"[\s\S]*?<\/a\s*>\s*<\/div>\s*<\/div>)/g;
+  /(<div\s+data-testid="kur-room-id-[^"]+"\s+class="([^"]*kur-room-wrapper[^"]*)"[\s\S]*?<div\s+class="([^"]*kur-room[^"]*)"[\s\S]*?data-ec-id="[^"]+"[\s\S]*?<\/a\s*>\s*<\/div>\s*<\/div>)/g;
 const FALLBACK_PUBDATE = new Date(0).toUTCString();
 const REGION_CATEGORIES = new Set([
   "Buskerud",
@@ -175,7 +176,7 @@ function parseRoom(
   byLink: Map<string, Article>
 ): HomepageRoom | null {
   const link = block.match(/<a href="([^"]+)"/)?.[1];
-  const titleHtml = block.match(/<h2[^>]*class="kur-room__title[^"]*"[\s\S]*?<span>\s*([\s\S]*?)\s*<\/span>\s*<\/h2/)?.[1];
+  const titleHtml = block.match(/<h[23][^>]*class="kur-room__title[^"]*"[\s\S]*?<span>\s*([\s\S]*?)\s*<\/span>\s*<\/h[23]/)?.[1];
   const labelHtml = block.match(/kur-label__tag[^>]*>([\s\S]*?)<\/span>/)?.[1];
   const { title, kicker } = parseTitleParts(titleHtml);
 
@@ -225,10 +226,10 @@ function buildDistrictFloor(id: string, articles: Article[]): HomepageFloor | nu
 }
 
 function parseFrontpageFloors(html: string, byLink: Map<string, Article>, secondary: Article[]): HomepageFloor[] {
-  const start = html.indexOf(FRONTPAGE_START_MARKER);
-  if (start === -1) return [];
+  const startMatch = html.match(FRONTPAGE_START_REGEX);
+  if (!startMatch || startMatch.index == null) return [];
 
-  const relevant = html.slice(start);
+  const relevant = html.slice(startMatch.index);
   const floors: HomepageFloor[] = [];
 
   for (const match of relevant.matchAll(FLOOR_REGEX)) {
@@ -319,6 +320,21 @@ function removeUsedRooms(floors: HomepageFloor[], used: Set<string>): HomepageFl
   });
 }
 
+function isTopPackageFloor(floor: HomepageFloor | undefined): floor is HomepageFloor {
+  return Boolean(
+    floor &&
+    floor.kind === "rooms" &&
+    floor.rooms.length >= 3 &&
+    floor.rooms[0]?.imageUrl &&
+    floor.rooms[0]?.size >= 75 &&
+    (floor.classes.includes("kur-floor--top") || floor.classes.includes("kur-floor--dark-apartment"))
+  );
+}
+
+function findTopPackageFloor(floors: HomepageFloor[]): HomepageFloor | undefined {
+  return floors.find((floor) => isTopPackageFloor(floor));
+}
+
 function buildFallbackRoom(article: Article, floorId: string, size: HomepageRoom["size"] = 33): HomepageRoom {
   return {
     ...article,
@@ -368,6 +384,7 @@ export async function buildHomepage(): Promise<HomepageViewModel> {
     if (breakingFallback) usedFallback.add(normalizeLink(breakingFallback.link));
     return {
       newsflash,
+      topPackage: undefined,
       hero: heroFallback,
       featured: featuredFallback,
       breaking: breakingFallback,
@@ -382,24 +399,38 @@ export async function buildHomepage(): Promise<HomepageViewModel> {
   if (parsedRooms.length < 3) {
     return {
       newsflash,
+      topPackage: undefined,
       hero: buildFallbackRoom(frontpage[0], "fallback-root", 100),
       featured: frontpage.slice(1, 3).map((article) => buildFallbackRoom(article, "fallback-root", 50)),
       floors: buildFallbackFloors(frontpage.slice(3)),
     };
   }
 
+  const topPackage = findTopPackageFloor(parsedFloors);
+  const selectionFloors = topPackage
+    ? parsedFloors.filter((floor) => floor.id !== topPackage.id)
+    : parsedFloors;
+  const selectionRooms = selectionFloors.flatMap((floor) => floor.kind === "rooms" ? floor.rooms : []);
   const used = new Set<string>();
-  const hero = firstMatching([parsedRooms], used, (room) => Boolean(room.imageUrl));
+  if (topPackage) {
+    for (const room of topPackage.rooms) {
+      used.add(normalizeLink(room.link));
+    }
+  }
+
+  const heroPool = selectionRooms.length > 0 ? selectionRooms : parsedRooms;
+  const selectionPools = [heroPool];
+  const hero = firstMatching(selectionPools, used, (room) => Boolean(room.imageUrl));
   if (!hero) throw new Error("No article with image available");
   used.add(normalizeLink(hero.link));
 
-  const featured = pickFromPools([parsedRooms], 2, used, {
+  const featured = pickFromPools(selectionPools, 2, used, {
     requireImage: true,
     topicCap: 99,
   });
 
   const breaking = firstMatching(
-    [parsedRooms],
+    selectionPools,
     used,
     (room) => !room.imageUrl || Boolean(room.label) || room.wrapperClasses.includes("sistestripe")
   );
@@ -407,9 +438,10 @@ export async function buildHomepage(): Promise<HomepageViewModel> {
 
   return {
     newsflash,
+    topPackage,
     hero,
     featured,
     breaking,
-    floors: removeUsedRooms(parsedFloors, used),
+    floors: removeUsedRooms(selectionFloors, used),
   };
 }
