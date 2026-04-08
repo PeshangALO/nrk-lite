@@ -298,6 +298,44 @@
                       </template>
                     </div>
                   </template>
+
+                  <template x-if="floor.kind === 'latest'">
+                    <div class="bg-white border-t-4 border-red-400">
+                      <template x-if="floor.rooms[0]">
+                        <article class="card" @click="toggle(floor.rooms[0])">
+                          <div class="px-5 pt-4 pb-5">
+                            <div class="text-[10px] font-black uppercase tracking-widest text-red-500 mb-2" x-text="floor.rooms[0].label || 'Siste'"></div>
+                            <div x-show="floor.rooms[0].kicker" class="text-base text-[#1d2433] mb-2" x-text="floor.rooms[0].kicker"></div>
+                            <h2 class="card-title text-3xl sm:text-5xl font-black leading-[0.95]" x-text="floor.rooms[0].title"></h2>
+                            <p class="text-xs text-gray-400 mt-2" x-text="fmt(floor.rooms[0].pubDate)"></p>
+                            <template x-if="floor.rooms[0].open">
+                              <div class="mt-3 pt-3 border-t border-gray-100" @click.stop x-html="summaryBlock(floor.rooms[0])"></div>
+                            </template>
+                          </div>
+                        </article>
+                      </template>
+
+                      <div x-show="floor.rooms.length > 1" class="grid grid-cols-1 sm:grid-cols-12 gap-3 px-4 pb-4">
+                        <template x-for="room in floor.rooms.slice(1)" :key="room.link">
+                          <article :class="roomCardClasses(room)" @click="toggle(room)">
+                            <template x-if="room.imageUrl">
+                              <div :class="roomMediaWrapClasses(room)">
+                                <div class="overflow-hidden">
+                                  <img :src="room.imageUrl" :alt="room.title" :class="roomImageClasses(room)" loading="lazy" />
+                                </div>
+                                <div :class="roomBodyClasses(room)">
+                                  <div x-show="room.kicker" class="text-xs font-black uppercase tracking-widest text-[#0059b3] mb-1" x-text="room.kicker"></div>
+                                  <h3 :class="roomTitleClasses(room)" x-text="room.title"></h3>
+                                  <p class="text-xs text-gray-400 mt-1" x-text="fmt(room.pubDate)"></p>
+                                  <template x-if="room.open"><div class="mt-2 pt-2 border-t border-gray-100" @click.stop x-html="summaryBlock(room)"></div></template>
+                                </div>
+                              </div>
+                            </template>
+                          </article>
+                        </template>
+                      </div>
+                    </div>
+                  </template>
                 </section>
               </template>
             </div>

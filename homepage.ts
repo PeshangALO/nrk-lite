@@ -12,7 +12,7 @@ export interface HomepageRoom extends Article {
 
 export interface HomepageFloor {
   id: string;
-  kind: "rooms" | "district";
+  kind: "rooms" | "district" | "latest";
   classes: string;
   title?: string;
   rooms: HomepageRoom[];
@@ -320,6 +320,57 @@ function removeUsedRooms(floors: HomepageFloor[], used: Set<string>): HomepageFl
   });
 }
 
+function isSisteStripeRoom(room: HomepageRoom | undefined): room is HomepageRoom {
+  return Boolean(
+    room &&
+    (
+      room.wrapperClasses.includes("sistestripe") ||
+      room.roomClasses.includes("is-breaking") ||
+      room.label?.toLowerCase() === "siste"
+    )
+  );
+}
+
+function shouldMergeLatestPackage(leadFloor: HomepageFloor | undefined, relatedFloor: HomepageFloor | undefined): boolean {
+  return Boolean(
+    leadFloor &&
+    relatedFloor &&
+    leadFloor.kind === "rooms" &&
+    relatedFloor.kind === "rooms" &&
+    leadFloor.classes.includes("kur-floor--mix") &&
+    relatedFloor.classes.includes("kur-floor--mix") &&
+    leadFloor.rooms.length === 1 &&
+    isSisteStripeRoom(leadFloor.rooms[0]) &&
+    relatedFloor.rooms.length >= 2 &&
+    relatedFloor.rooms.length <= 4 &&
+    relatedFloor.rooms.every((room) => Boolean(room.imageUrl))
+  );
+}
+
+function mergeLatestPackageFloors(floors: HomepageFloor[]): HomepageFloor[] {
+  const merged: HomepageFloor[] = [];
+
+  for (let i = 0; i < floors.length; i += 1) {
+    const current = floors[i];
+    const next = floors[i + 1];
+
+    if (shouldMergeLatestPackage(current, next)) {
+      merged.push({
+        id: `${current.id}__latest`,
+        kind: "latest",
+        classes: `${current.classes} latest-package ${next.classes}`,
+        rooms: [...current.rooms, ...next.rooms],
+      });
+      i += 1;
+      continue;
+    }
+
+    merged.push(current);
+  }
+
+  return merged;
+}
+
 function isTopPackageFloor(floor: HomepageFloor | undefined): floor is HomepageFloor {
   return Boolean(
     floor &&
@@ -393,7 +444,7 @@ export async function buildHomepage(): Promise<HomepageViewModel> {
   }
 
   const byLink = buildArticleIndex([...frontpage, ...secondary]);
-  const parsedFloors = parseFrontpageFloors(frontpageHtml, byLink, secondary);
+  const parsedFloors = mergeLatestPackageFloors(parseFrontpageFloors(frontpageHtml, byLink, secondary));
   const parsedRooms = parsedFloors.flatMap((floor) => floor.kind === "rooms" ? floor.rooms : []);
 
   if (parsedRooms.length < 3) {
